@@ -1,6 +1,7 @@
 #ifndef BARELYMUSICIAN_CORE_RNG_H_
 #define BARELYMUSICIAN_CORE_RNG_H_
 
+#include <algorithm>
 #include <cassert>
 #include <climits>
 #include <ctime>
@@ -24,7 +25,8 @@ class Rng {
   [[nodiscard]] RealType Generate() noexcept { return distribution_(engine_); }
 
   [[nodiscard]] uint32_t Generate(uint32_t max) noexcept {
-    return static_cast<uint32_t>(Generate() * static_cast<RealType>(max));
+    assert(max > 0);
+    return std::min(static_cast<uint32_t>(Generate() * static_cast<RealType>(max)), max - 1);
   }
 
  private:

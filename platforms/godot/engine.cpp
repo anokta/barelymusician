@@ -138,8 +138,9 @@ void BarelyEngine::set_speed(double speed) {
 }
 
 void BarelyEngine::process(AudioFrame* buffer, int32_t frame_count, double timestamp) {
-  if (temp_samples_.size() < frame_count) {
-    temp_samples_.resize(frame_count);  // recover gracefully (although this should never happen)
+  if (const int32_t sample_count = frame_count * kStereoChannelCount;
+      temp_samples_.size() < sample_count) {
+    temp_samples_.resize(sample_count);  // recover gracefully (although this should never happen)
   }
   BarelyEngine_Process(engine_, temp_samples_.data(), kStereoChannelCount, frame_count, timestamp);
   for (int32_t frame = 0; frame < frame_count; ++frame) {

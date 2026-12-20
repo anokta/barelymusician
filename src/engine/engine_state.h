@@ -3,9 +3,11 @@
 
 #include <barelymusician.h>
 
+#include <algorithm>
 #include <array>
 #include <atomic>
 #include <bit>
+#include <cmath>
 #include <cstdint>
 
 #include "core/arena.h"
@@ -122,7 +124,7 @@ struct EngineState {
   [[nodiscard]] uint32_t SelectSlice(uint32_t instrument_index, uint32_t first_slice_index,
                                      float pitch) noexcept {
     if (instrument_index == kInvalidIndex ||
-        queued_sample_data_counts[instrument_index].load(std::memory_order_acquire) > 0) {
+        queued_sample_data_counts[instrument_index].load() > 0) {
       return kInvalidIndex;
     }
     return slice_pool.Select(first_slice_index, pitch, audio_rng);
@@ -145,7 +147,7 @@ struct EngineState {
   [[nodiscard]] const SliceState* GetSlice(uint32_t instrument_index,
                                            uint32_t slice_index) const noexcept {
     if (instrument_index == kInvalidIndex ||
-        queued_sample_data_counts[instrument_index].load(std::memory_order_acquire) > 0) {
+        queued_sample_data_counts[instrument_index].load() > 0) {
       return nullptr;
     }
     return slice_pool.Get(slice_index);

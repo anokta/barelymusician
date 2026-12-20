@@ -36,9 +36,9 @@ struct InstrumentState {
 
 struct EngineState {
   EngineState(Arena& arena, const BarelyEngineConfig& config) noexcept
-      : delay_filter(arena, std::bit_ceil(static_cast<uint32_t>(std::ceil(
+      : delay_filter(arena, static_cast<uint32_t>(std::ceil(
                                 static_cast<float>(config.sample_rate) *
-                                kEngineControls[BarelyEngineControlType_kDelayTime].max_value)))),
+                                kEngineControls[BarelyEngineControlType_kDelayTime].max_value))),
         reverb(arena, static_cast<float>(config.sample_rate)),
 
         instrument_pool(arena, config.max_instrument_count),

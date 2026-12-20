@@ -3,7 +3,6 @@
 
 #include <algorithm>
 #include <array>
-#include <bit>
 #include <cassert>
 #include <cmath>
 #include <vector>
@@ -44,20 +43,21 @@ class DelayFilter {
   DelayFilter(Arena& arena, uint32_t max_frame_count) noexcept
       : delay_samples_(
             arena.AllocArray<float>(max_frame_count * static_cast<uint32_t>(kStereoChannelCount))),
-        bit_mask_(max_frame_count - 1) {
+        max_frame_count_(max_frame_count) {
     assert(max_frame_count > 0);
-    assert(std::has_single_bit(max_frame_count));
   }
 
   void Process(float input_frame[kStereoChannelCount], float reverb_frame[kStereoChannelCount],
                float output_frame[kStereoChannelCount], const DelayParams& params) noexcept {
     assert(params.frame_count > 0);
-    assert(static_cast<uint32_t>(params.frame_count) <= bit_mask_ + 1);
+    assert(static_cast<uint32_t>(params.frame_count) <= max_frame_count_);
 
     const uint32_t delay_frame_count = static_cast<uint32_t>(params.frame_count);
-    const uint32_t read_frame_begin =
-        (write_frame_ + bit_mask_ + 1 - delay_frame_count) & bit_mask_;
-    const uint32_t read_frame_end = (read_frame_begin + bit_mask_) & bit_mask_;
+    const uint32_t read_frame_begin = (write_frame_ >= delay_frame_count)
+                                          ? (write_frame_ - delay_frame_count)
+                                          : (write_frame_ + max_frame_count_ - delay_frame_count);
+    const uint32_t read_frame_end =
+        (read_frame_begin > 0) ? (read_frame_begin - 1) : (max_frame_count_ - 1);
 
     float delay_frame[kStereoChannelCount];
     for (uint32_t channel = 0; channel < kStereoChannelCount; ++channel) {
@@ -87,7 +87,9 @@ class DelayFilter {
           ((params.reverb_send <= 1.0f) ? 1.0f : (2.0f - params.reverb_send)) * output_sample;
     }
 
-    write_frame_ = (write_frame_ + 1) & bit_mask_;
+    if (++write_frame_ == max_frame_count_) {
+      write_frame_ = 0;
+    }
   }
 
  private:
@@ -95,7 +97,7 @@ class DelayFilter {
   std::array<OnePoleFilter, kStereoChannelCount> hpf_ = {};
 
   float* delay_samples_ = nullptr;  // interleaved
-  uint32_t bit_mask_ = 0;
+  uint32_t max_frame_count_ = 0;
   uint32_t write_frame_ = 0;
 };
 

@@ -13,13 +13,13 @@ function(add_barelymusician_target target_name)
   )
   if(MSVC)
     target_compile_options(
-      ${target_name} PUBLIC
+      ${target_name} PRIVATE
       /fp:fast
       $<$<CONFIG:RELEASE>: /O2 /Ob2 /Oi /Ot /Oy>
     )
   else()
     target_compile_options(
-      ${target_name} PUBLIC
+      ${target_name} PRIVATE
       -ffast-math -fno-math-errno
       $<$<CONFIG:RELEASE>: -O3 -finline-functions -fomit-frame-pointer>
     )

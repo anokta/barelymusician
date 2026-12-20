@@ -148,7 +148,7 @@ if(ENABLE_BENCHMARKS)
   set(BENCHMARK_ENABLE_TESTING OFF)
   FetchContent_MakeAvailable(benchmark)
   target_compile_options(
-    benchmark PUBLIC
+    benchmark PRIVATE
     -w
   )
   include_directories(${benchmark_SOURCE_DIR}/include)

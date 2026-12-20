@@ -195,7 +195,5 @@ void BM_BarelyInstrument_SetMultipleControls(State& state) {
 }
 BENCHMARK(BM_BarelyInstrument_SetMultipleControls);
 
-BENCHMARK_MAIN();
-
 }  // namespace
 }  // namespace barely

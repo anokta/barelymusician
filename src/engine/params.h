@@ -26,7 +26,7 @@ struct EffectParams {
 struct VoiceParams {
   ToneFilterParams filter_params;
 
-  float bit_crusher_range = 0.0f;
+  float bit_crusher_range = static_cast<float>(1 << 15);
   float bit_crusher_increment = 1.0f;
 
   float distortion_amount = 0.0f;

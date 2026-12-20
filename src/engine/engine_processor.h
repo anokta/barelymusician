@@ -27,7 +27,14 @@ namespace barely {
 class EngineProcessor {
  public:
   explicit EngineProcessor(EngineState& engine) noexcept
-      : engine_(engine), instrument_processor_(engine_) {}
+      : engine_(engine), instrument_processor_(engine_) {
+    engine_.target_params.delay_params.lpf_coeff =
+        GetFilterCoeff(engine_.sample_rate, GetFrequency(1.0f, 0.5f * engine_.sample_rate));
+    engine_.target_params.delay_params.hpf_coeff =
+        GetFilterCoeff(engine_.sample_rate, GetFrequency(0.0f, 0.5f * engine_.sample_rate));
+    engine_.current_params.delay_params.lpf_coeff = engine_.target_params.delay_params.lpf_coeff;
+    engine_.current_params.delay_params.hpf_coeff = engine_.target_params.delay_params.hpf_coeff;
+  }
 
   void Process(float* output_samples, int output_channel_count, int output_frame_count,
                double timestamp) noexcept {

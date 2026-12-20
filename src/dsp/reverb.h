@@ -16,7 +16,7 @@ inline constexpr float kMaxDampingRatio = 0.4f;
 
 struct ReverbParams {
   float mix = 1.0f;
-  float feedback = 0.0f;
+  float feedback = 0.7f;
   float damping_ratio = 0.0f;
   float width = 1.0f;
   bool freeze = false;

@@ -41,7 +41,7 @@ class EngineProcessor {
     const int64_t end_frame = process_frame + output_frame_count;
     int current_frame = 0;
 
-    engine_.process_fence.store(true, std::memory_order_release);
+    engine_.process_fence.store(true);
 
     // Process *all* commands before the end sample.
     for (auto* cmd = engine_.cmd_queue.GetNext(end_frame); cmd;
@@ -61,7 +61,7 @@ class EngineProcessor {
                      output_frame_count - current_frame);
     }
 
-    engine_.process_fence.store(false, std::memory_order_release);
+    engine_.process_fence.store(false);
   }
 
   void SetControl(BarelyEngineControlType type, float value) noexcept {

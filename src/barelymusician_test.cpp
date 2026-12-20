@@ -58,17 +58,12 @@ TEST(EngineTest, CreateDestroyEngine) { [[maybe_unused]] const Engine engine(kSa
 
 TEST(EngineTest, CreateDestroyInstrument) {
   Engine engine(kSampleRate);
-  [[maybe_unused]] const auto instrument = engine.CreateInstrument();
+  engine.CreateInstrument().Destroy();
 }
 
 TEST(EngineTest, CreateDestroyPerformer) {
   Engine engine(kSampleRate);
   engine.CreatePerformer().Destroy();
-}
-
-TEST(EngineTest, CreateDestroynstrument) {
-  Engine engine(kSampleRate);
-  engine.CreateInstrument().Destroy();
 }
 
 TEST(EngineTest, GenerateRandom) {

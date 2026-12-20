@@ -206,9 +206,9 @@ uint32_t BarelyPerformer_CreateTask(BarelyEngine* engine, uint32_t performer_id,
 void BarelyPerformer_Destroy(BarelyEngine* engine, uint32_t performer_id) {
   if (engine != nullptr && engine->IsValidPerformer(performer_id)) {
     const uint32_t performer_index = engine->state.GetIdIndex(performer_id);
-    engine->controller.performer_controller().Release(performer_index);
     engine->state.performer_generations[performer_index] =
         engine->state.GetNextIdGeneration(engine->state.performer_generations[performer_index]);
+    engine->controller.performer_controller().Release(performer_index);
   }
 }
 
@@ -270,9 +270,9 @@ void BarelyPerformer_Stop(BarelyEngine* engine, uint32_t performer_id) {
 void BarelyTask_Destroy(BarelyEngine* engine, uint32_t task_id) {
   if (engine != nullptr && engine->IsValidTask(task_id)) {
     const uint32_t task_index = engine->state.GetIdIndex(task_id);
-    engine->controller.performer_controller().ReleaseTask(task_index);
     engine->state.task_generations[task_index] =
         engine->state.GetNextIdGeneration(engine->state.task_generations[task_index]);
+    engine->controller.performer_controller().ReleaseTask(task_index);
   }
 }
 

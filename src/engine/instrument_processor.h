@@ -34,6 +34,15 @@ class InstrumentProcessor {
 
   void Init(uint32_t instrument_index) const noexcept {
     InstrumentParams& instrument_params = engine_.instrument_params[instrument_index];
+    uint32_t voice_index = instrument_params.first_voice_index;
+    while (voice_index != kInvalidIndex) {
+      auto& voice = engine_.GetVoice(voice_index);
+      const uint32_t next_voice_index = voice.next_voice_index;
+      voice.prev_voice_index = kInvalidIndex;
+      voice.next_voice_index = kInvalidIndex;
+      engine_.voice_pool.Release(voice_index);
+      voice_index = next_voice_index;
+    }
     instrument_params = {};
     instrument_params.adr.SetRelease(engine_.sample_rate, 0.0f);
     instrument_params.osc_increment = kReferenceFreq / engine_.sample_rate;

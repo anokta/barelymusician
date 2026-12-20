@@ -32,8 +32,8 @@ class InstrumentController {
   }
 
   void Release(uint32_t instrument_index) noexcept {
-    engine_.queued_sample_data_counts[instrument_index].fetch_add(1, std::memory_order_acq_rel);
-    while (engine_.process_fence.load(std::memory_order_acquire));  // busy wait until next process.
+    engine_.queued_sample_data_counts[instrument_index].fetch_add(1);
+    while (engine_.process_fence.load());  // busy wait for next process.
     const auto& instrument = engine_.GetInstrument(instrument_index);
     engine_.slice_pool.Release(instrument.first_slice_index);
     engine_.ScheduleCmd(InstrumentDestroyCmd{instrument_index});
@@ -42,14 +42,14 @@ class InstrumentController {
 
   void SetControl(uint32_t instrument_index, BarelyInstrumentControlType type,
                   float value) noexcept {
-    assert(type <= BarelyInstrumentControlType_kCount);
+    assert(type < BarelyInstrumentControlType_kCount);
     engine_.ScheduleCmd(
         InstrumentControlCmd{instrument_index, type, kInstrumentControls[type].Clamp(value)});
   }
 
   void SetNoteControl(uint32_t instrument_index, float pitch, BarelyNoteControlType type,
                       float value) noexcept {
-    assert(type <= BarelyNoteControlType_kCount);
+    assert(type < BarelyNoteControlType_kCount);
     engine_.ScheduleCmd(
         NoteControlCmd{instrument_index, pitch, type, kNoteControls[type].Clamp(value)});
   }
@@ -64,8 +64,8 @@ class InstrumentController {
 
   void SetSampleData(uint32_t instrument_index, const BarelySlice* slices,
                      int32_t slice_count) noexcept {
-    engine_.queued_sample_data_counts[instrument_index].fetch_add(1, std::memory_order_acq_rel);
-    while (engine_.process_fence.load(std::memory_order_acquire));  // busy wait until next process.
+    engine_.queued_sample_data_counts[instrument_index].fetch_add(1);
+    while (engine_.process_fence.load());  // busy wait for next process.
     auto& instrument = engine_.GetInstrument(instrument_index);
     engine_.slice_pool.Release(instrument.first_slice_index);
     instrument.first_slice_index =

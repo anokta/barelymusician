@@ -215,8 +215,8 @@ uint32_t InstrumentProcessor::AcquireVoice(InstrumentParams& params, float pitch
   while (current_voice_index != kInvalidIndex) {
     auto& voice = engine_.GetVoice(current_voice_index);
     if (voice.pitch == pitch && (params.should_retrigger || voice.envelope.IsOn())) {
+      // Increment the remaining voice timestamps, since the previous ones are already incremented.
       const uint32_t retrigger_voice_index = current_voice_index;
-      current_voice_index = params.first_voice_index;
       do {
         auto& timestamp_voice = engine_.GetVoice(current_voice_index);
         ++timestamp_voice.timestamp;

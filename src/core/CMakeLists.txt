@@ -4,6 +4,7 @@ barelymusician_target_sources(
   constants.h
   control.h
   decibels.h
+  denormal_guard.h
   pool.h
   rng.h
   scale.h

@@ -13,6 +13,7 @@
 #include "core/constants.h"
 #include "core/control.h"
 #include "core/decibels.h"
+#include "core/denormal_guard.h"
 #include "dsp/compressor.h"
 #include "dsp/delay_filter.h"
 #include "dsp/distortion.h"
@@ -41,6 +42,8 @@ class EngineProcessor {
     assert(output_samples != nullptr);
     assert(output_channel_count > 0);
     assert(output_frame_count > 0);
+
+    const DenormalGuard denormal_guard;
 
     std::fill_n(output_samples, output_channel_count * output_frame_count, 0.0f);
 

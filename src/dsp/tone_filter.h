@@ -29,12 +29,11 @@ struct ToneFilterParams {
     const float freq = GetFrequency(cutoff, max_freq);
     g = std::tan(std::numbers::pi_v<float> * freq / sample_rate);
 
-    static const float kLogBaseTiltFreq = std::log(1800.0f);
+    static constexpr float kBaseTiltFreq = 1800.0f;
     static constexpr float kTiltFollowAmount = 0.5f;
 
-    const float log_freq = std::log(freq);
     const float tilt_freq =
-        std::clamp(std::exp(kLogBaseTiltFreq + kTiltFollowAmount * (log_freq - kLogBaseTiltFreq)),
+        std::clamp(kBaseTiltFreq * std::pow(freq / kBaseTiltFreq, kTiltFollowAmount),
                    kMinFilterFreq, max_freq);
     const float tilt_g = std::tan(std::numbers::pi_v<float> * tilt_freq / sample_rate);
     tilt_coeff = tilt_g / (1.0f + tilt_g);

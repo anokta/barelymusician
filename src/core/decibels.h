@@ -7,12 +7,12 @@ namespace barely {
 
 inline constexpr float kMinDecibels = -60.0f;
 
-constexpr float AmplitudeToDecibels(float amplitude) noexcept {
+inline float AmplitudeToDecibels(float amplitude) noexcept {
   // decibels = 20 * log(amplitude).
   return (amplitude > 0.0) ? 20.0f * std::log10(amplitude) : kMinDecibels;
 }
 
-constexpr float DecibelsToAmplitude(float decibels) noexcept {
+inline float DecibelsToAmplitude(float decibels) noexcept {
   // amplitude = 10 ^ (decibels / 20).
   return (decibels > kMinDecibels) ? std::pow(10.0f, 0.05f * decibels) : 0.0f;
 }

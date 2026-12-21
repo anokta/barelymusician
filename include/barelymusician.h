@@ -61,7 +61,7 @@
 ///   auto performer = engine.CreatePerformer();
 ///
 ///   // Create a new task.
-///   auto task = performer.CreateTask(/*position=*/0.0, /*duration=*/1.0,
+///   auto task = performer.CreateTask(/*position=*/0.0, /*duration=*/1.0, /*priority=*/0,
 ///                                    [](barely::TaskEventType type) { /*populate this*/ });
 ///
 ///   // Set the performer to looping.
@@ -133,13 +133,13 @@
 ///
 ///   @code{.cpp}
 ///   // Create a new performer.
-///   const uint32_t performer_id = BarelyEngine_CreatePerformer(engine, &performer_id);
+///   const uint32_t performer_id = BarelyEngine_CreatePerformer(engine);
 ///
 ///   // Create a new task.
 ///   BarelyTaskCallback callback{ /*populate this*/ };
 ///   const uint32_t task_id =
 ///       BarelyPerformer_CreateTask(engine, performer_id, /*position=*/0.0, /*duration=*/1.0,
-///                                  /*priority=*/0, callback, &task_id);
+///                                  /*priority=*/0, callback, /*user_data=*/nullptr);
 ///
 ///   // Set the performer to looping.
 ///   BarelyPerformer_SetLooping(engine, performer_id, /*is_looping=*/true);
@@ -611,17 +611,15 @@ BARELY_API void BarelyTask_SetPriority(BarelyEngine* engine, uint32_t task_id, i
 /// ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 #ifdef __cplusplus
-#include <array>
 #include <cassert>
 #include <cstddef>
 #include <cstdint>
 #include <functional>
 #include <memory>
-#include <optional>
-#include <random>
 #include <span>
 #include <type_traits>
 #include <utility>
+#include <vector>
 
 namespace barely {
 

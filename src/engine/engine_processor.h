@@ -152,6 +152,7 @@ class EngineProcessor {
         assert(!"Invalid engine control type");
         return;
     }
+    engine_.remaining_smoothing_frame_count = engine_.smoothing_frame_count;
   }
 
  private:

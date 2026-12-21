@@ -127,6 +127,12 @@ void InstrumentProcessor::SetControl(uint32_t instrument_index, BarelyInstrument
       assert(!"Invalid control type");
       return;
   }
+  uint32_t voice_index = params.first_voice_index;
+  while (voice_index != kInvalidIndex) {
+    auto& voice = engine_.GetVoice(voice_index);
+    voice.remaining_smoothing_frame_count = engine_.smoothing_frame_count;
+    voice_index = voice.next_voice_index;
+  }
 }
 
 void InstrumentProcessor::SetNoteControl(uint32_t instrument_index, float pitch,
@@ -150,6 +156,7 @@ void InstrumentProcessor::SetNoteControl(uint32_t instrument_index, float pitch,
       if (voice.envelope.IsStartFrame()) {
         voice.params.gain *= voice.note_params.gain;
       }
+      voice.remaining_smoothing_frame_count = engine_.smoothing_frame_count;
       break;
     case BarelyNoteControlType_kPitchShift:
       voice.pitch_shift = value;

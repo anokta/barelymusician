@@ -11,6 +11,7 @@
 #include <cstdint>
 
 #include "core/arena.h"
+#include "core/constants.h"
 #include "core/control.h"
 #include "core/pool.h"
 #include "core/rng.h"
@@ -27,6 +28,9 @@
 #include "engine/voice_state.h"
 
 namespace barely {
+
+inline constexpr float kSmoothingSeconds = 0.05f;
+inline constexpr float kSmoothingSecondsToProcess = 2.0f * kSmoothingSeconds;  // with extra padding
 
 static_assert((kInvalidIndex + 1) == 0);
 
@@ -58,7 +62,9 @@ struct EngineState {
             arena.AllocArray<std::atomic<int32_t>>(config.max_instrument_count)),
 
         sample_rate(static_cast<float>(config.sample_rate)),
-        smoothing_coeff(GetCoefficient(sample_rate, /*50ms*/ 0.05f)),
+        smoothing_coeff(GetCoefficient(sample_rate, kSmoothingSeconds)),
+        smoothing_frame_count(
+            static_cast<uint32_t>(std::ceil(sample_rate * kSmoothingSecondsToProcess))),
 
         id_index_bit_count(std::bit_width(std::bit_ceil(static_cast<uint32_t>(std::max(
             {config.max_instrument_count, config.max_performer_count, config.max_task_count}))))),
@@ -103,6 +109,9 @@ struct EngineState {
 
   float smoothing_coeff = 0.0f;
 
+  uint32_t smoothing_frame_count = 0;
+  uint32_t remaining_smoothing_frame_count = 0;
+
   uint32_t id_index_bit_count = 0;
   uint32_t id_index_mask = 0;
   uint32_t id_generation_mask = 0;
@@ -110,6 +119,13 @@ struct EngineState {
   std::atomic_bool process_fence;
 
   void Approach() noexcept {
+    if (remaining_smoothing_frame_count == 0) {
+      return;
+    }
+    if (--remaining_smoothing_frame_count == 0) {
+      current_params = target_params;
+      return;
+    }
     current_params.comp_params.Approach(target_params.comp_params, smoothing_coeff);
     current_params.sidechain_params.Approach(target_params.sidechain_params, smoothing_coeff);
     current_params.delay_params.Approach(target_params.delay_params, smoothing_coeff);

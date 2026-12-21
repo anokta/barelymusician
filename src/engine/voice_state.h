@@ -38,11 +38,21 @@ struct VoiceState {
   uint32_t prev_voice_index = kInvalidIndex;
   uint32_t next_voice_index = kInvalidIndex;
 
+  uint32_t remaining_smoothing_frame_count = 0;
+
   uint32_t timestamp = 0;  // incremented in each voice start for round-robin voice stealing.
 
   bool stop_on_slice_end = false;
 
   void Approach(const VoiceParams& new_params, float coeff) noexcept {
+    if (remaining_smoothing_frame_count == 0) {
+      return;
+    }
+    if (--remaining_smoothing_frame_count == 0) {
+      params = new_params;
+      params.gain *= note_params.gain;
+      return;
+    }
     params.filter_params.Approach(new_params.filter_params, coeff);
     ApproachValue(params.gain, note_params.gain * new_params.gain, coeff);
     ApproachValue(params.sustain, new_params.sustain, coeff);
@@ -74,6 +84,7 @@ struct VoiceState {
     stop_on_slice_end = false;
     envelope.Start();
     timestamp = 0;
+    remaining_smoothing_frame_count = 0;
   }
 
   void UpdatePitchIncrements(const SliceState* slice) noexcept {

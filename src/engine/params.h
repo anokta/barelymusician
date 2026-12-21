@@ -7,6 +7,7 @@
 #include <cstdint>
 
 #include "core/constants.h"
+#include "dsp/bit_crusher.h"
 #include "dsp/compressor.h"
 #include "dsp/delay_filter.h"
 #include "dsp/envelope.h"
@@ -26,7 +27,7 @@ struct EffectParams {
 struct VoiceParams {
   ToneFilterParams filter_params;
 
-  float bit_crusher_range = static_cast<float>(1 << 15);
+  float bit_crusher_range = kMaxBitCrusherRange;
   float bit_crusher_increment = 1.0f;
 
   float distortion_amount = 0.0f;

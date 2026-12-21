@@ -39,18 +39,26 @@ class Reverb {
     const float sample_rate_scale = sample_rate / kTuningSampleRate;
     for (int channel = 0; channel < kStereoChannelCount; ++channel) {
       for (int i = 0; i < kCombFilterCount; ++i) {
-        comb_filters_[channel][i].Init(
-            arena, GetScaledTuning(kCombFilterTunings[i], channel, sample_rate_scale));
+        const uint32_t frame_count =
+            GetScaledTuning(kCombFilterTunings[i], channel, sample_rate_scale);
+        comb_filters_[channel][i].Init(arena, frame_count);
+        max_frame_count_ = std::max(max_frame_count_, frame_count);
       }
       for (int i = 0; i < kAllPassFilterCount; ++i) {
         all_pass_filters_[channel][i].Init(
             arena, GetScaledTuning(kAllPassFilterTunings[i], channel, sample_rate_scale));
       }
     }
+    silent_frame_count_ = max_frame_count_;
   }
 
   void Process(const float input_frame[kStereoChannelCount],
                float output_frame[kStereoChannelCount], const ReverbParams& params) noexcept {
+    if (!params.freeze && input_frame[0] == 0.0f && input_frame[1] == 0.0f &&
+        silent_frame_count_ == max_frame_count_) {  // skip if silent
+      return;
+    }
+
     float damping_ratio = 0.0f;
     float feedback = kMaxDelayFeedback;
     float input_sample = 0.0f;
@@ -61,15 +69,23 @@ class Reverb {
     }
 
     float wet_frame[kStereoChannelCount] = {};
+    float peak = 0.0f;
     for (int channel = 0; channel < kStereoChannelCount; ++channel) {
       for (int i = 0; i < kCombFilterCount; ++i) {
-        wet_frame[channel] +=
+        const float comb_sample =
             comb_filters_[channel][i].Process(input_sample, feedback, damping_ratio);
+        wet_frame[channel] += comb_sample;
+        peak = std::max(peak, std::abs(comb_sample));
       }
       for (int i = 0; i < kAllPassFilterCount; ++i) {
         wet_frame[channel] = all_pass_filters_[channel][i].Process(wet_frame[channel]);
       }
+      peak = std::max(peak, std::abs(wet_frame[channel]));
     }
+
+    silent_frame_count_ = (!params.freeze && input_sample == 0.0f && peak < kSilenceThreshold)
+                              ? std::min(silent_frame_count_ + 1, max_frame_count_)
+                              : 0;
 
     const float wet_1 = params.mix * 0.5f * (1.0f + params.width);
     const float wet_2 = params.mix * 0.5f * (1.0f - params.width);
@@ -96,6 +112,8 @@ class Reverb {
 
   static constexpr float kStereoInputGain = 0.0075f;
   static constexpr int kStereoSpread = 23;
+
+  static constexpr float kSilenceThreshold = 1e-5f;  // -100 decibels
 
   [[nodiscard]] static uint32_t GetScaledTuning(int base_tuning, int channel,
                                                 float sample_rate_scale) noexcept {
@@ -155,6 +173,9 @@ class Reverb {
   std::array<std::array<CombFilter, kCombFilterCount>, kStereoChannelCount> comb_filters_ = {};
   std::array<std::array<AllPassFilter, kAllPassFilterCount>, kStereoChannelCount>
       all_pass_filters_ = {};
+
+  uint32_t max_frame_count_ = 0;
+  uint32_t silent_frame_count_ = 0;
 };
 
 }  // namespace barely

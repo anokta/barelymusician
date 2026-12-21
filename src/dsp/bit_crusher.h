@@ -8,12 +8,19 @@
 
 namespace barely {
 
+// Maximum bit crusher range which is 16 bits.
+inline constexpr float kMaxBitCrusherRange = static_cast<float>(1 << 15);
+
 // Bit crusher effect with bit depth and sample rate reduction.
 class BitCrusher {
  public:
   [[nodiscard]] float Next(float input, float range, float increment) noexcept {
     assert(range >= 0.0f);
     assert(increment >= 0.0f);
+    if (range >= kMaxBitCrusherRange && increment >= 1.0f) {
+      output_ = input;
+      return input;
+    }
     phase_ += increment;
     if (phase_ >= 1.0f) {
       output_ = (range > 0.0f) ? (std::round(input * range) / range) : input;

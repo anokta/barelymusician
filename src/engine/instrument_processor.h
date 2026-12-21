@@ -140,11 +140,20 @@ class InstrumentProcessor {
     }
     osc_increment = std::min(osc_increment, 0.5f);
 
-    const float skewed_osc_phase = std::min(1.0f, (1.0f + voice.params.osc_skew) * voice.osc_phase);
-    const float osc_sample =
-        std::lerp(GenerateOscSample(voice.params.osc_shape, skewed_osc_phase, osc_increment),
-                  GenerateNoiseSample(engine_.audio_rng), voice.params.osc_noise_mix);
-    const float osc_output = voice.params.osc_mix * osc_sample;
+    float osc_output = 0.0f;
+    if (voice.params.osc_mix > 0.0f) {
+      float osc_sample = 0.0f;
+      if (voice.params.osc_noise_mix < 1.0f) {
+        const float skewed_osc_phase =
+            std::min(1.0f, (1.0f + voice.params.osc_skew) * voice.osc_phase);
+        osc_sample = GenerateOscSample(voice.params.osc_shape, skewed_osc_phase, osc_increment);
+      }
+      if (voice.params.osc_noise_mix > 0.0f) {
+        osc_sample = std::lerp(osc_sample, GenerateNoiseSample(engine_.audio_rng),
+                               voice.params.osc_noise_mix);
+      }
+      osc_output = osc_sample * voice.params.osc_mix;
+    }
 
     voice.osc_phase += osc_increment;
     if (voice.osc_phase >= 1.0f) {

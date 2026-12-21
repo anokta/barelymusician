@@ -44,7 +44,8 @@ class DelayFilter {
   DelayFilter(Arena& arena, uint32_t max_frame_count) noexcept
       : delay_samples_(arena.AllocArray<int16_t>(max_frame_count *
                                                  static_cast<uint32_t>(kStereoChannelCount))),
-        max_frame_count_(max_frame_count) {
+        max_frame_count_(max_frame_count),
+        silent_frame_count_(max_frame_count) {
     assert(max_frame_count > 0);
   }
 
@@ -52,6 +53,11 @@ class DelayFilter {
                float output_frame[kStereoChannelCount], const DelayParams& params) noexcept {
     assert(params.frame_count > 0);
     assert(static_cast<uint32_t>(params.frame_count) <= max_frame_count_);
+
+    if (input_frame[0] == 0.0f && input_frame[1] == 0.0f &&
+        silent_frame_count_ == max_frame_count_) {  // skip if silent
+      return;
+    }
 
     const uint32_t delay_frame_count = static_cast<uint32_t>(params.frame_count);
     const uint32_t read_frame_begin = (write_frame_ >= delay_frame_count)
@@ -65,8 +71,8 @@ class DelayFilter {
       delay_frame[channel] = lpf_[channel].Next<FilterType::kLowPass>(
           hpf_[channel].Next<FilterType::kHighPass>(
               std::lerp(
-                  FloatToInt16(delay_samples_[kStereoChannelCount * read_frame_begin + channel]),
-                  FloatToInt16(delay_samples_[kStereoChannelCount * read_frame_end + channel]),
+                  Int16ToFloat(delay_samples_[kStereoChannelCount * read_frame_begin + channel]),
+                  Int16ToFloat(delay_samples_[kStereoChannelCount * read_frame_end + channel]),
                   params.frame_count - static_cast<float>(delay_frame_count)),
               params.hpf_coeff),
           params.lpf_coeff);
@@ -78,10 +84,13 @@ class DelayFilter {
         delay_frame[0] * params.feedback,
     };
 
+    bool is_silent = true;
     for (uint32_t channel = 0; channel < kStereoChannelCount; ++channel) {
-      delay_samples_[kStereoChannelCount * write_frame_ + channel] =
-          Int16ToFloat(std::lerp(input_frame[channel] + delay_frame[channel] * params.feedback,
+      const int16_t delay_sample =
+          FloatToInt16(std::lerp(input_frame[channel] + delay_frame[channel] * params.feedback,
                                  ping_pong_frame[channel], params.ping_pong));
+      delay_samples_[kStereoChannelCount * write_frame_ + channel] = delay_sample;
+      is_silent &= (delay_sample == 0);
 
       const float output_sample = delay_frame[channel] * params.mix;
       reverb_frame[channel] += std::min(params.reverb_send, 1.0f) * output_sample;
@@ -92,17 +101,19 @@ class DelayFilter {
     if (++write_frame_ == max_frame_count_) {
       write_frame_ = 0;
     }
+
+    silent_frame_count_ = is_silent ? std::min(silent_frame_count_ + 1, max_frame_count_) : 0;
   }
 
  private:
   // Delay samples are stored in 16 bits with 12db headroom to reduce the memory footprint.
   static constexpr float kSampleScale = 8192.0f;  // [-4.0f, 4.0f]
 
-  [[nodiscard]] static float FloatToInt16(int16_t sample) noexcept {
+  [[nodiscard]] static float Int16ToFloat(int16_t sample) noexcept {
     return static_cast<float>(sample) / kSampleScale;
   }
 
-  [[nodiscard]] static int16_t Int16ToFloat(float sample) noexcept {
+  [[nodiscard]] static int16_t FloatToInt16(float sample) noexcept {
     // Truncates towards zero to avoid limit cycles in the feedback loop.
     static constexpr float kInt16Max = static_cast<float>(INT16_MAX);
     return static_cast<int16_t>(std::clamp(sample * kSampleScale, -kInt16Max, kInt16Max));
@@ -114,6 +125,7 @@ class DelayFilter {
   int16_t* delay_samples_ = nullptr;  // interleaved
   uint32_t max_frame_count_ = 0;
   uint32_t write_frame_ = 0;
+  uint32_t silent_frame_count_ = 0;
 };
 
 }  // namespace barely

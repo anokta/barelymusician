@@ -17,7 +17,7 @@ namespace barely {
 [[nodiscard]] inline float Distortion(float input, float mix, float drive) noexcept {
   assert(mix >= 0.0f);
   assert(drive >= 0.0f);
-  return std::lerp(input, SoftClip(input, drive), mix);
+  return (mix > 0.0f) ? std::lerp(input, SoftClip(input, drive), mix) : input;
 }
 
 }  // namespace barely

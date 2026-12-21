@@ -101,8 +101,7 @@ class SlicePool {
         const float previous_root_pitch = slices_[selected_slices[0]].root_pitch;
         if (pitch <= slice.root_pitch) {
           if (pitch - previous_root_pitch > slice.root_pitch - pitch) {
-            selected_slices[0] = slice_index;
-            selected_slice_count = 1;
+            selected_slice_count = 0;
             while (slice_index != kInvalidIndex &&
                    slices_[slice_index].root_pitch == slice.root_pitch) {
               if (selected_slice_count < kMaxSelectedCount) {

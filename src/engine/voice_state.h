@@ -8,6 +8,7 @@
 #include "core/control.h"
 #include "dsp/bit_crusher.h"
 #include "dsp/envelope.h"
+#include "dsp/sample_generators.h"
 #include "dsp/tone_filter.h"
 #include "engine/params.h"
 
@@ -19,6 +20,7 @@ struct VoiceState {
   ToneFilter filter = {};
 
   VoiceParams params = {};
+  SamplePosition slice_position = {};
 
   struct {
     float gain = 1.0f;
@@ -30,7 +32,6 @@ struct VoiceState {
   float pitch_shift = 0.0f;
 
   float osc_phase = 0.0f;
-  float slice_offset = 0.0f;
 
   uint32_t instrument_index = kInvalidIndex;
   uint32_t slice_index = kInvalidIndex;
@@ -80,7 +81,7 @@ struct VoiceState {
     bit_crusher.Reset();
     filter.Reset();
     osc_phase = 0.0f;
-    slice_offset = 0.0f;
+    slice_position = {};
     stop_on_slice_end = false;
     envelope.Start();
     timestamp = 0;

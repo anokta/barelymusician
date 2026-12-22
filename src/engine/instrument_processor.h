@@ -123,14 +123,14 @@ class InstrumentProcessor {
         (slice == nullptr || instrument_params.slice_mode != BarelySliceMode_kOnce)) {
       voice.envelope.Stop(instrument_params.adr, voice.params.sustain);
     } else if (instrument_params.slice_mode == BarelySliceMode_kOnce && slice != nullptr &&
-               static_cast<int32_t>(voice.slice_offset) >= slice->sample_count) {
+               voice.slice_position.index >= slice->sample_count) {
       voice.envelope.Reset();
     }
 
     const bool is_slice_looping = instrument_params.slice_mode == BarelySliceMode_kLoop;
     const float slice_sample = (slice != nullptr)
-                                   ? GenerateSliceSample(slice->samples, slice->sample_count,
-                                                         voice.slice_offset, is_slice_looping)
+                                   ? ReadSample(slice->samples, slice->sample_count,
+                                                voice.slice_position, is_slice_looping)
                                    : 0.0f;
     const float slice_output = (1.0f - voice.params.osc_mix) * slice_sample;
 
@@ -144,9 +144,11 @@ class InstrumentProcessor {
     if (voice.params.osc_mix > 0.0f) {
       float osc_sample = 0.0f;
       if (voice.params.osc_noise_mix < 1.0f) {
-        const float skewed_osc_phase =
-            std::min(1.0f, (1.0f + voice.params.osc_skew) * voice.osc_phase);
-        osc_sample = GenerateOscSample(voice.params.osc_shape, skewed_osc_phase, osc_increment);
+        const float osc_skew_scale = 1.0f + voice.params.osc_skew;
+        const float skewed_osc_phase = std::min(1.0f, osc_skew_scale * voice.osc_phase);
+        osc_sample =
+            engine_.osc_wavetable.GenerateSample(voice.params.osc_shape, skewed_osc_phase,
+                                                 std::max(osc_skew_scale, 1.0f) * osc_increment);
       }
       if (voice.params.osc_noise_mix > 0.0f) {
         osc_sample = std::lerp(osc_sample, GenerateNoiseSample(engine_.audio_rng),
@@ -165,10 +167,10 @@ class InstrumentProcessor {
       if (instrument_params.osc_mode == BarelyOscMode_kFm) {
         slice_increment += osc_output * slice_increment;
       }
-      voice.slice_offset += slice_increment;
+      voice.slice_position.Advance(slice_increment);
       if (is_slice_looping && slice != nullptr &&
-          static_cast<int32_t>(voice.slice_offset) >= slice->sample_count) {
-        voice.slice_offset = std::fmod(voice.slice_offset, static_cast<float>(slice->sample_count));
+          voice.slice_position.index >= slice->sample_count) {
+        voice.slice_position.index %= slice->sample_count;
       }
     }
 

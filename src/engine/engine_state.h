@@ -18,6 +18,7 @@
 #include "core/time.h"
 #include "dsp/compressor.h"
 #include "dsp/delay_filter.h"
+#include "dsp/osc_wavetable.h"
 #include "dsp/reverb.h"
 #include "dsp/sidechain.h"
 #include "engine/cmd.h"
@@ -44,6 +45,8 @@ struct EngineState {
                                 static_cast<float>(config.sample_rate) *
                                 kEngineControls[BarelyEngineControlType_kDelayTime].max_value))),
         reverb(arena, static_cast<float>(config.sample_rate)),
+
+        osc_wavetable(arena),
 
         instrument_pool(arena, config.max_instrument_count),
         performer_pool(arena, config.max_performer_count),
@@ -85,6 +88,8 @@ struct EngineState {
 
   DelayFilter delay_filter;
   Reverb reverb;
+
+  OscWavetable osc_wavetable;
 
   Pool<InstrumentState> instrument_pool;
   Pool<PerformerState> performer_pool;

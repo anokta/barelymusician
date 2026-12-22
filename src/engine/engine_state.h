@@ -77,6 +77,9 @@ struct EngineState {
     assert(sample_rate > 0.0f);
   }
 
+  double speed = 1.0;      // beats per second
+  double timestamp = 0.0;  // seconds
+
   MainRng main_rng;
   AudioRng audio_rng;
 
@@ -108,10 +111,7 @@ struct EngineState {
 
   std::atomic<int32_t>* queued_sample_data_counts = nullptr;  // queued commands per instrument
 
-  double speed = 1.0;        // beats per second
-  double timestamp = 0.0;    // seconds
   float sample_rate = 0.0f;  // hertz
-
   float smoothing_coeff = 0.0f;
 
   uint32_t smoothing_frame_count = 0;

@@ -19,10 +19,10 @@ To use in Godot, download the latest version of
 To use in Unity, download the latest version of
 [barelymusician.unitypackage](https://github.com/anokta/barelymusician/releases/latest/download/barelymusician.unitypackage).
 
-Just curious? Try the experimental web toy at [barelymusician.com](http://www.barelymusician.com).
+Just curious? Try the experimental web toy at [anokta.io/barelymusician](https://anokta.io/barelymusician/).
 
 For background about this project, see the original research paper
-[here](http://www.aes.org/e-lib/browse.cfm?elib=17598), and the legacy Unity implementation
+[here](https://www.aes.org/e-lib/browse.cfm?elib=17598), and the legacy Unity implementation
 [here](https://github.com/anokta/barelyMusicianLegacy).
 
 Example usage

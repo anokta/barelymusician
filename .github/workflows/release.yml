@@ -20,7 +20,7 @@ jobs:
       - name: build
         shell: bash
         run: python build.py --examples
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         with:
           name: examples-${{ matrix.os }}
           path: |
@@ -62,7 +62,7 @@ jobs:
           else
             python build.py --godot
           fi
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         with:
           name: godot-${{ matrix.os }}
           path: platforms/godot/project/addons/barelymusician/bin
@@ -93,7 +93,7 @@ jobs:
           else
             python build.py --unity
           fi
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         with:
           name: unity-${{ matrix.os }}
           path: platforms/unity/Assets/BarelyMusician/Plugins
@@ -104,7 +104,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: temp
       - name: examples
@@ -155,7 +155,7 @@ jobs:
           include-files: platforms/unity/meta
           project-folder: platforms/unity
           working-folder: ${{ github.workspace }}
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         with:
           name: artifacts-${{ github.sha }}
           path: artifacts

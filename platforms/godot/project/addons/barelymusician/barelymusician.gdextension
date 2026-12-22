@@ -1,6 +1,6 @@
 [configuration]
 entry_symbol = "barelymusiciangodot_init"
-compatibility_minimum = 4.1
+compatibility_minimum = 4.5
 
 [libraries]
 windows.x86_64 = "res://addons/barelymusician/bin/windows/barelymusiciangodot.dll"

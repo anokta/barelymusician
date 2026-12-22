@@ -27,7 +27,7 @@ def parse_args():
     parser.add_argument(
         "-c",
         "--config",
-        choices=["debug", "release", "relwithdebuginfo", "asan", "msan", "tsan"],
+        choices=["debug", "release", "relwithdebinfo", "asan", "msan", "tsan"],
         default="release",
         help="specify the build configuration (defaults to release)",
     )
@@ -212,6 +212,8 @@ def build_platform(args, config, source_dir, build_dir, cmake_options):
 def get_build_config(args):
     if args.config == "release":
         return "Release"
+    elif args.config == "relwithdebinfo":
+        return "RelWithDebInfo"
     else:
         return "Debug"
 

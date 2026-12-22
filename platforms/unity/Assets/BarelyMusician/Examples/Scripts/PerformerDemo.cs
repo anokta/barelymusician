@@ -5,7 +5,7 @@ namespace Barely.Examples {
     public Instrument instrument;
     public Performer performer;
     public Scale scale;
-    public TextMesh text;
+    public OverlayText text;
 
     private int _beat = 0;
 

@@ -40,6 +40,7 @@ grow_vertical = 2
 script = ExtResource("1_gh3bu")
 instrument = NodePath("Instrument")
 musical_scale = ExtResource("2_wp1ff")
+enable_mode_switch = false
 note_on_color = Color(1, 0.7019608, 0.7294118, 1)
 color_lerp_speed = 12.0
 
@@ -60,11 +61,12 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-text = "ASDFGHJK keys to play the white notes in an octave
-WETYU keys to play the black notes in an octave
+text = "click anywhere to play
 
-ZX keys to shift octave up and down
-CV keys to adjust note gain up and down"
+ASDF keys to play the kick, snare, closed and open hi-hat
+
+ZX keys to shift octave down and up
+CV keys to adjust note gain down and up"
 label_settings = SubResource("LabelSettings_8q8q8")
 horizontal_alignment = 1
 vertical_alignment = 1

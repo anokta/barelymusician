@@ -17,10 +17,8 @@ namespace Barely.Examples {
     }
 
     private void Update() {
-      if (((Application.platform == RuntimePlatform.Android ||
-            Application.platform == RuntimePlatform.IPhonePlayer) &&
-           Input.GetMouseButtonDown(0)) ||
-          Input.GetKeyDown(KeyCode.Space)) {
+      if (Input.GetKeyDown(KeyCode.Space) ||
+          (Application.isMobilePlatform && Input.GetMouseButtonDown(0))) {
         foreach (var sequencer in GameObject.FindObjectsByType<Sequencer>(
                      FindObjectsSortMode.None)) {
           if (sequencer.IsPlaying) {

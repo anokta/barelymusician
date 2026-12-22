@@ -18,6 +18,9 @@ namespace Barely.Examples {
     private float[,] _alphas = null;
     private float[,] _targetAlphas = null;
 
+    // Pitch of the note that is played by the pointer.
+    private float? _pointerPitch = null;
+
     private void Awake() {
       if (enableModeSwitch) {
         controller.instrument.OscMix = 1.0f;
@@ -57,6 +60,7 @@ namespace Barely.Examples {
     }
 
     private void Update() {
+      UpdatePointer();
       if (!enableModeSwitch) {
         return;
       }
@@ -76,6 +80,28 @@ namespace Barely.Examples {
       }
     }
 
+    // Plays the note of the grid cell under the pointer.
+    private void UpdatePointer() {
+      float? pitch = null;
+      if (Input.GetMouseButton(0)) {
+        int x = Mathf.FloorToInt(N * Input.mousePosition.x / Screen.width);
+        int y = Mathf.FloorToInt(N * Input.mousePosition.y / Screen.height);
+        if (x >= 0 && x < N && y >= 0 && y < N) {
+          pitch = controller.GetPitch(N * y + x);
+        }
+      }
+      if (pitch == _pointerPitch) {
+        return;
+      }
+      if (_pointerPitch.HasValue) {
+        controller.instrument.SetNoteOff(_pointerPitch.Value);
+      }
+      if (pitch.HasValue) {
+        controller.instrument.SetNoteOn(pitch.Value, controller.noteGain);
+      }
+      _pointerPitch = pitch;
+    }
+
     private void OnNoteOff(float pitch) {
       Vector2 value = Vector2.zero;
       if (_activeNotes.TryGetValue(pitch, out value)) {
@@ -85,12 +111,12 @@ namespace Barely.Examples {
     }
 
     private void OnNoteOn(float pitch) {
-      int i = (int)(pitch * 12.0f);
-      int y = i / 4;
-      int x = i - 4 * y;
-      if (x < 0 || x >= N || y < 0 || y >= N) {
+      int i = Mathf.RoundToInt(12.0f * (pitch - controller.octaveOffset));
+      if (i < 0 || i >= N * N || _activeNotes.ContainsKey(pitch)) {
         return;
       }
+      int y = i / N;
+      int x = i - N * y;
       _targetAlphas[x, N - 1 - y] = 1.0f;
       _activeNotes.Add(pitch, new Vector2(x, N - 1 - y));
     }

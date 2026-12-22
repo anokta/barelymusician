@@ -24,7 +24,18 @@ Package contents and native plugin availability can vary by release and target p
 
 The Unity integration exposes a global audio `Engine`, `Instrument` and `Performer` components, featuring a `Task` scheduler, and `Scale` assets in the `Barely` namespace.
 
-The `Examples` folder contains demo scenes, scripts, and other sample materials to showcase the engine features. Open the demo scenes under `Assets/Examples/Scenes` to explore instruments, performers, sequencing, and synchronized audio. The example scripts are intended as learning material and can be used as reference.
+The `Examples` folder contains demo scenes, scripts, and other sample materials to showcase the engine features. Open the demo scenes under `Assets/BarelyMusician/Examples/Scenes` to explore instruments, performers, sequencing, and synchronized audio. Each scene shows its controls on screen. The example scripts are intended as learning material and can be used as reference.
+
+| Scene | Shows |
+| --- | --- |
+| `InstrumentDemo` | Playing an instrument with the keyboard or pointer, and switching between the oscillator and sample modes. |
+| `PercussionDemo` | Playing one-shot drum samples from a single instrument. |
+| `ThereminDemo` | Changing instrument controls continuously with the pointer. |
+| `MetronomeDemo` | Scheduling beats with a `Performer`. |
+| `PerformerDemo` | Generating notes from a scale in a looping `Performer` task. |
+| `SequencerDemo` | Playing several instruments in sync with looping note sequences. |
+| `PhysicsDemo` | Playing notes from physics collisions. |
+| `SyncAudioSourceDemo` | Starting a Unity `AudioSource` in sync with a `Performer`. |
 
 ## 2. Installation
 

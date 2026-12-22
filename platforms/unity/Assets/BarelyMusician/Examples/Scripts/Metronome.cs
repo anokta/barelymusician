@@ -131,10 +131,8 @@ namespace Barely.Examples {
       if (!isAuto) {
         return;
       }
-      if (((Application.platform == RuntimePlatform.Android ||
-            Application.platform == RuntimePlatform.IPhonePlayer) &&
-           Input.GetMouseButtonDown(0)) ||
-          Input.GetKeyDown(KeyCode.Space)) {
+      if (Input.GetKeyDown(KeyCode.Space) ||
+          (Application.isMobilePlatform && Input.GetMouseButtonDown(0))) {
         if (_performer.IsPlaying) {
           Pause();
         } else {

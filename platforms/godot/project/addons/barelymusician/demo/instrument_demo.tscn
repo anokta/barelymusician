@@ -47,13 +47,13 @@ grow_horizontal = 2
 grow_vertical = 2
 text = "click anywhere to play
 
-ASDFGHJK keys to play the white notes in an octave
-WETYU keys to play the black notes in an octave
+ASDFGHJKL keys to play the white notes
+WETYUO keys to play the black notes
 
-ZX keys to shift octave up and down
-CV keys to adjust note gain up and down
+ZX keys to shift octave down and up
+CV keys to adjust note gain down and up
 
- 123 keys to switch the mode (osc/sample/mix)"
+123 keys to switch the mode (osc/sample/mix)"
 label_settings = SubResource("LabelSettings_8q8q8")
 horizontal_alignment = 1
 vertical_alignment = 1

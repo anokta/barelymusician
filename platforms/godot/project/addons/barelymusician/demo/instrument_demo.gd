@@ -1,7 +1,7 @@
 extends Control
 
-const OCTAVE_KEYS = ["A", "W", "S", "E", "D", "F", "T", "G", "Y", "H", "U", "J", "K"]
-const MAX_OCTAVE_SHIFT = 4
+const OCTAVE_KEYS = ["A", "W", "S", "E", "D", "F", "T", "G", "Y", "H", "U", "J", "K", "O", "L"]
+const MAX_OCTAVE_SHIFT = 3
 
 const GRID_COUNT = 4
 
@@ -10,6 +10,7 @@ const MOUSE_ID = "mouse"
 @export var instrument: BarelyInstrument
 @export var musical_scale: BarelyScaleResource
 
+@export var enable_mode_switch: bool = true
 @export var note_on_color: Color = Color.WHITE
 @export var color_lerp_speed: float = 8.0
 
@@ -87,11 +88,11 @@ func _input(event):
       _gain = max(_gain - 0.25, 0.0)
     elif key_string == "V":
       _gain = min(_gain + 0.25, 1.0)
-    elif key_string == "1":
+    elif enable_mode_switch and key_string == "1":
       instrument.osc_mix = 1.0
-    elif key_string == "2":
+    elif enable_mode_switch and key_string == "2":
       instrument.osc_mix = 0.0
-    elif key_string == "3":
+    elif enable_mode_switch and key_string == "3":
       instrument.osc_mix = 0.5
     else:
       var key_index = OCTAVE_KEYS.find(key_string)

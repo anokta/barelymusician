@@ -1,5 +1,4 @@
-﻿using UnityEditorInternal;
-using UnityEngine;
+﻿using UnityEngine;
 
 namespace Barely.Examples {
   public class SyncAudioSource : MonoBehaviour {
@@ -9,11 +8,9 @@ namespace Barely.Examples {
 
     private float _pitch = 0.0f;
 
-    void Update() {
-      if (((Application.platform == RuntimePlatform.Android ||
-            Application.platform == RuntimePlatform.IPhonePlayer) &&
-           Input.GetMouseButtonDown(0)) ||
-          Input.GetKeyDown(KeyCode.Space)) {
+    private void Update() {
+      if (Input.GetKeyDown(KeyCode.Space) ||
+          (Application.isMobilePlatform && Input.GetMouseButtonDown(0))) {
         if (!source.isPlaying) {
           source.PlayScheduled(Engine.Timestamp);
           performer.Stop();

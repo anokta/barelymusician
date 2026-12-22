@@ -3,7 +3,7 @@
 namespace Barely.Examples {
   public class MetronomeText : MonoBehaviour {
     public Metronome metronome;
-    public TextMesh text;
+    public OverlayText text;
 
     private void OnEnable() {
       metronome.OnBeat += OnBeat;

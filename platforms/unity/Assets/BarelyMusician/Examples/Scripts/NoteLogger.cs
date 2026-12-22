@@ -11,7 +11,6 @@ namespace Barely.Examples {
     }
 
     private void OnDisable() {
-      instrument = GetComponent<Instrument>();
       instrument.OnNoteOff -= OnNoteOff;
       instrument.OnNoteOn -= OnNoteOn;
     }

@@ -6,13 +6,19 @@ namespace Barely.Examples {
     // Instrument to control.
     public Instrument instrument = null;
 
+    // Maximum octave offset.
+    public const int MaxOctaveOffset = 3;
+
     // Octave offset.
-    [Range(-3, 3)]
+    [Range(-MaxOctaveOffset, MaxOctaveOffset)]
     public int octaveOffset = 0;
 
     // Note gain.
     [Range(0.0f, 1.0f)]
     public float noteGain = 1.0f;
+
+    // Note gain step.
+    private const float _noteGainStep = 0.25f;
 
     // Ordered keys of one octave.
     private KeyCode[] _octaveKeys =
@@ -20,42 +26,34 @@ namespace Barely.Examples {
                         KeyCode.F, KeyCode.T, KeyCode.G, KeyCode.Y, KeyCode.H,
                         KeyCode.U, KeyCode.J, KeyCode.K, KeyCode.O, KeyCode.L };
 
-    void Update() {
+    /// Returns the corresponding pitch for the given note index in the current octave.
+    public float GetPitch(int noteIndex) {
+      return (float)octaveOffset + (float)noteIndex / 12.0f;
+    }
+
+    private void Update() {
       // Shift octaves.
       if (Input.GetKeyDown(KeyCode.Z)) {
         instrument.SetAllNotesOff();
-        octaveOffset = Mathf.Max(octaveOffset - 1, -3);
+        octaveOffset = Mathf.Max(octaveOffset - 1, -MaxOctaveOffset);
       } else if (Input.GetKeyDown(KeyCode.X)) {
         instrument.SetAllNotesOff();
-        octaveOffset = Mathf.Min(octaveOffset + 1, 3);
+        octaveOffset = Mathf.Min(octaveOffset + 1, MaxOctaveOffset);
       }
       // Adjust note gain.
       if (Input.GetKeyDown(KeyCode.C)) {
-        noteGain = Mathf.Max(noteGain - 0.2f, 0.0f);
+        noteGain = Mathf.Max(noteGain - _noteGainStep, 0.0f);
       } else if (Input.GetKeyDown(KeyCode.V)) {
-        noteGain = Mathf.Min(noteGain + 0.2f, 1.0f);
+        noteGain = Mathf.Min(noteGain + _noteGainStep, 1.0f);
       }
       // Play notes.
       for (int i = 0; i < _octaveKeys.Length; ++i) {
         if (Input.GetKeyDown(_octaveKeys[i])) {
-          instrument.SetNoteOn(KeyIndexToPitch(i), noteGain);
+          instrument.SetNoteOn(GetPitch(i), noteGain);
         } else if (Input.GetKeyUp(_octaveKeys[i])) {
-          instrument.SetNoteOff(KeyIndexToPitch(i));
+          instrument.SetNoteOff(GetPitch(i));
         }
       }
-      if (Application.platform == RuntimePlatform.Android ||
-          Application.platform == RuntimePlatform.IPhonePlayer) {
-        if (Input.GetMouseButtonDown(0)) {
-          instrument?.SetNoteOn(KeyIndexToPitch(0));
-        } else if (Input.GetMouseButtonUp(0)) {
-          instrument?.SetNoteOff(KeyIndexToPitch(0));
-        }
-      }
-    }
-
-    // Returns the corresponding pitch for the given key index.
-    private float KeyIndexToPitch(int keyIndex) {
-      return (float)octaveOffset + (float)keyIndex / 12.0f;
     }
   }
 }  // namespace Barely.Examples

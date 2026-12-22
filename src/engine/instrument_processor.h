@@ -45,8 +45,8 @@ class InstrumentProcessor {
     }
     instrument_params = {};
     instrument_params.adr.SetRelease(engine_.sample_rate, 0.0f);
-    instrument_params.osc_increment = kReferenceFreq / engine_.sample_rate;
-    instrument_params.slice_increment = 1.0f / engine_.sample_rate;
+    instrument_params.voice_params.osc_increment = kReferenceFreq / engine_.sample_rate;
+    instrument_params.voice_params.slice_increment = 1.0f / engine_.sample_rate;
     instrument_params.voice_params.filter_params.SetCutoff(engine_.sample_rate, 1.0f);
   }
 
@@ -134,7 +134,7 @@ class InstrumentProcessor {
                                    : 0.0f;
     const float slice_output = (1.0f - voice.params.osc_mix) * slice_sample;
 
-    float osc_increment = instrument_params.osc_increment * voice.note_params.osc_increment;
+    float osc_increment = voice.params.osc_increment;
     if (instrument_params.osc_mode == BarelyOscMode_kMf) {
       osc_increment += slice_sample * osc_increment;
     }
@@ -162,8 +162,8 @@ class InstrumentProcessor {
       voice.osc_phase -= 1.0f;
     }
 
-    float slice_increment = instrument_params.slice_increment * voice.note_params.slice_increment;
-    if (slice_increment > 0) {
+    float slice_increment = voice.params.slice_increment;
+    if (slice_increment > 0.0f) {
       if (instrument_params.osc_mode == BarelyOscMode_kFm) {
         slice_increment += osc_output * slice_increment;
       }

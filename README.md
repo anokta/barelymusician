@@ -45,7 +45,7 @@ constexpr float kC4Pitch = 0.0f;
 instrument.SetNoteOn(kC4Pitch);
 
 // Create a looping performer.
-auto performer = engine.CreatePerformer()
+auto performer = engine.CreatePerformer();
 performer.SetLooping(/*is_looping=*/true);
 
 // Create a task that plays an instrument note every beat.

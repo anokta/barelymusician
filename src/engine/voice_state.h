@@ -52,6 +52,8 @@ struct VoiceState {
     if (--remaining_smoothing_frame_count == 0) {
       params = new_params;
       params.gain *= note_params.gain;
+      params.osc_increment *= note_params.osc_increment;
+      params.slice_increment *= note_params.slice_increment;
       return;
     }
     params.filter_params.Approach(new_params.filter_params, coeff);
@@ -69,6 +71,10 @@ struct VoiceState {
     ApproachValue(params.delay_send, new_params.delay_send, coeff);
     ApproachValue(params.reverb_send, new_params.reverb_send, coeff);
     ApproachValue(params.sidechain_send, new_params.sidechain_send, coeff);
+    ApproachValue(params.osc_increment, note_params.osc_increment * new_params.osc_increment,
+                  coeff);
+    ApproachValue(params.slice_increment, note_params.slice_increment * new_params.slice_increment,
+                  coeff);
   }
 
   void Start(const InstrumentParams& instrument_params, const SliceState* slice,
@@ -78,6 +84,8 @@ struct VoiceState {
     pitch = note_pitch;
     pitch_shift = 0.0f;
     UpdatePitchIncrements(slice);
+    params.osc_increment *= note_params.osc_increment;
+    params.slice_increment *= note_params.slice_increment;
     bit_crusher.Reset();
     filter.Reset();
     osc_phase = 0.0f;

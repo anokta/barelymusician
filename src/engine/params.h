@@ -47,6 +47,10 @@ struct VoiceParams {
   float delay_send = 0.0f;
   float reverb_send = 0.0f;
   float sidechain_send = 0.0f;
+
+  // Per-sample increments.
+  float osc_increment = 0.0f;
+  float slice_increment = 0.0f;
 };
 
 struct InstrumentParams {
@@ -58,10 +62,6 @@ struct InstrumentParams {
 
   float pitch_shift = 0.0f;
   float osc_pitch_shift = 0.0f;
-
-  // Per-sample increments.
-  float osc_increment = 0.0f;
-  float slice_increment = 0.0f;
 
   uint32_t first_slice_index = kInvalidIndex;
   uint32_t first_voice_index = kInvalidIndex;

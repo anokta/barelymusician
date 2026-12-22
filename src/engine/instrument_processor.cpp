@@ -23,9 +23,11 @@ void InstrumentProcessor::SetControl(uint32_t instrument_index, BarelyInstrument
       break;
     case BarelyInstrumentControlType_kPitchShift:
       params.pitch_shift = value;
-      params.osc_increment = std::pow(2.0f, params.osc_pitch_shift + params.pitch_shift) *
-                             kReferenceFreq / engine_.sample_rate;
-      params.slice_increment = std::pow(2.0f, params.pitch_shift) / engine_.sample_rate;
+      params.voice_params.osc_increment =
+          std::pow(2.0f, params.osc_pitch_shift + params.pitch_shift) * kReferenceFreq /
+          engine_.sample_rate;
+      params.voice_params.slice_increment =
+          std::pow(2.0f, params.pitch_shift) / engine_.sample_rate;
       break;
     case BarelyInstrumentControlType_kStereoPan:
       params.voice_params.stereo_pan = value;
@@ -56,8 +58,9 @@ void InstrumentProcessor::SetControl(uint32_t instrument_index, BarelyInstrument
       break;
     case BarelyInstrumentControlType_kOscPitchShift:
       params.osc_pitch_shift = value;
-      params.osc_increment = std::pow(2.0f, params.osc_pitch_shift + params.pitch_shift) *
-                             kReferenceFreq / engine_.sample_rate;
+      params.voice_params.osc_increment =
+          std::pow(2.0f, params.osc_pitch_shift + params.pitch_shift) * kReferenceFreq /
+          engine_.sample_rate;
       break;
     case BarelyInstrumentControlType_kOscShape:
       params.voice_params.osc_shape = value;
@@ -161,6 +164,13 @@ void InstrumentProcessor::SetNoteControl(uint32_t instrument_index, float pitch,
     case BarelyNoteControlType_kPitchShift:
       voice.pitch_shift = value;
       voice.UpdatePitchIncrements(engine_.GetSlice(voice.instrument_index, voice.slice_index));
+      if (voice.envelope.IsStartFrame()) {
+        voice.params.osc_increment =
+            params.voice_params.osc_increment * voice.note_params.osc_increment;
+        voice.params.slice_increment =
+            params.voice_params.slice_increment * voice.note_params.slice_increment;
+      }
+      voice.remaining_smoothing_frame_count = engine_.smoothing_frame_count;
       break;
     default:
       assert(!"Invalid note control type");
@@ -210,6 +220,8 @@ void InstrumentProcessor::SetSampleData(uint32_t instrument_index,
     voice.slice_index =
         engine_.SelectSlice(instrument_index, params.first_slice_index, voice.pitch);
     voice.UpdatePitchIncrements(engine_.GetSlice(instrument_index, voice.slice_index));
+    voice.params.slice_increment =
+        params.voice_params.slice_increment * voice.note_params.slice_increment;
     active_voice_index = voice.next_voice_index;
   }
 }

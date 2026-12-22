@@ -8,7 +8,6 @@
 #include <atomic>
 #include <cassert>
 #include <cmath>
-#include <unordered_map>
 
 #include "core/constants.h"
 #include "core/control.h"
@@ -195,7 +194,7 @@ class EngineProcessor {
         cmd);
   }
 
-  void ProcessFrame(float output_frame[kStereoChannelCount]) {
+  void ProcessFrame(float output_frame[kStereoChannelCount]) noexcept {
     float delay_frame[kStereoChannelCount] = {};
     float reverb_frame[kStereoChannelCount] = {};
     float sidechain_frame[kStereoChannelCount] = {};
@@ -228,7 +227,7 @@ class EngineProcessor {
       } else {  // downmix to mono
         float stereo_frame[kStereoChannelCount] = {};
         ProcessFrame(stereo_frame);
-        output_samples[frame] = stereo_frame[0] + stereo_frame[1];
+        output_samples[frame] = 0.5f * (stereo_frame[0] + stereo_frame[1]);
       }
     }
   }

@@ -56,32 +56,19 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
-      - name: debug
-        run: python build.py -c debug --examples --test
-      - name: release
-        run: python build.py --examples --test
-
-  unity:
-    name: unity on ${{ matrix.os }}
-    runs-on: ${{ matrix.os }}
-    strategy:
-      matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
-      fail-fast: false
-
-    steps:
-      - uses: actions/checkout@v4
       - uses: nttld/setup-ndk@v1
         id: setup-ndk
         with:
           ndk-version: r27d
-      - name: build
+      - name: debug
+        run: python build.py -c debug --examples --test
+      - name: release
         shell: bash
         run: |
           if [[ "${{ matrix.os }}" == "macos-latest" ]]; then
-            python build.py --android --ios --unity
+            python build.py --examples --test --android --ios --unity
           else
-            python build.py --android --unity
+            python build.py --examples --test --android --unity
           fi
         env:
           ANDROID_NDK_HOME: ${{ steps.setup-ndk.outputs.ndk-path }}

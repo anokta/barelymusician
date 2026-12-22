@@ -166,7 +166,7 @@ def clean(build_dir):
     shutil.rmtree(build_dir, onerror=onerror)
 
 
-def get_cmake_targets(args):
+def get_cmake_targets(args, is_desktop):
     targets = ["barelymusician"]
     if args.run_demo:
         targets.append(f"barelymusician_examples_demo_{args.run_demo}")
@@ -180,12 +180,13 @@ def get_cmake_targets(args):
         targets.append("barelymusicianvst")
     if args.web and args.wasm:
         targets.append("barelymusicianweb")
-    if args.benchmark:
-        targets.append("barelymusician_benchmark")
-    if args.test:
-        targets.append("barelymusician_test")
-    if args.examples:
-        targets.append("barelymusician_examples")
+    if is_desktop:
+        if args.benchmark:
+            targets.append("barelymusician_benchmark")
+        if args.test:
+            targets.append("barelymusician_test")
+        if args.examples:
+            targets.append("barelymusician_examples")
     return f'--target {" ".join(targets)}'
 
 
@@ -194,7 +195,7 @@ def run_command(command, cwd):
     subprocess.run(command, check=True, cwd=cwd, shell=True)
 
 
-def build_platform(args, config, source_dir, build_dir, cmake_options):
+def build_platform(args, config, source_dir, build_dir, cmake_options, is_desktop=False):
     if not os.path.exists(build_dir):
         os.makedirs(build_dir)
 
@@ -205,7 +206,8 @@ def build_platform(args, config, source_dir, build_dir, cmake_options):
         run_command(generate_command, build_dir)
 
     if not args.skip_build:
-        build_command = f'cmake --build "{build_dir}" --config {config} {get_cmake_targets(args)}'
+        targets = get_cmake_targets(args, is_desktop)
+        build_command = f'cmake --build "{build_dir}" --config {config} {targets}'
         run_command(build_command, build_dir)
 
 
@@ -315,7 +317,7 @@ def build(args, source_dir, build_dir):
             '-G "Unix Makefiles"',
             f'-DCMAKE_BUILD_TYPE="{config}"',
         ]
-        build_platform(args, config, source_dir, linux_build_dir, linux_cmake_options)
+        build_platform(args, config, source_dir, linux_build_dir, linux_cmake_options, True)
 
     if args.mac:
         print("Building the Mac targets...")
@@ -324,12 +326,12 @@ def build(args, source_dir, build_dir):
             '-G "Xcode"',
             f'-DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"',
         ]
-        build_platform(args, config, source_dir, mac_build_dir, mac_cmake_options)
+        build_platform(args, config, source_dir, mac_build_dir, mac_cmake_options, True)
 
     if args.windows:
         print("Building the Windows targets...")
         windows_build_dir = os.path.join(build_dir, "Windows")
-        build_platform(args, config, source_dir, windows_build_dir, common_cmake_options)
+        build_platform(args, config, source_dir, windows_build_dir, common_cmake_options, True)
 
 
 def run_daisy_program(build_dir):

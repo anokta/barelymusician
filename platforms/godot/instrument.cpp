@@ -103,8 +103,9 @@ using ::godot::Variant;
   ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "osc_noise_mix", PropertyHint::PROPERTY_HINT_RANGE,    \
                             "0,1,0.01"),                                                           \
                "set_osc_noise_mix", "get_osc_noise_mix");                                          \
-  ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "osc_pitch_shift"), "set_osc_pitch_shift",             \
-               "get_osc_pitch_shift");                                                             \
+  ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "osc_pitch_shift", PropertyHint::PROPERTY_HINT_RANGE,  \
+                            "-2,2,0.01"),                                                          \
+               "set_osc_pitch_shift", "get_osc_pitch_shift");                                      \
   ADD_PROPERTY(                                                                                    \
       PropertyInfo(Variant::FLOAT, "osc_shape", PropertyHint::PROPERTY_HINT_RANGE, "0,1,0.01"),    \
       "set_osc_shape", "get_osc_shape");                                                           \

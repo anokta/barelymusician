@@ -824,11 +824,13 @@ class Task {
   /// Destroys the task.
   void Destroy() noexcept {
     if (task_id_ != 0) {
-      BarelyTask_Destroy(std::exchange(engine_, nullptr), std::exchange(task_id_, 0));
-      if (task_callback_ == *first_task_callback_) {
-        *first_task_callback_ = task_callback_->next;
+      BarelyTask_Destroy(std::exchange(engine_, nullptr), task_id_);
+      if (task_callback_->task_id == std::exchange(task_id_, 0)) {
+        if (task_callback_ == task_callback_list_->first) {
+          task_callback_list_->first = task_callback_->next;
+        }
+        ReleaseTaskCallback(task_callbacks_, task_callback_);
       }
-      ReleaseTaskCallback(task_callbacks_, task_callback_);
     }
   }
 
@@ -845,18 +847,12 @@ class Task {
   /// Sets the callback.
   /// @param callback Callback.
   void SetCallback(TaskCallback callback) noexcept {
-    assert(task_callback_ != nullptr);
+    if (task_id_ == 0 || task_callback_->task_id != task_id_) {
+      return;
+    }
     task_callback_->callback = std::move(callback);
     if (task_callback_->callback) {
-      BarelyTask_SetCallback(
-          engine_, task_id_,
-          [](BarelyTaskEventType type, void* user_data) noexcept {
-            assert(user_data != nullptr && "Invalid task callback user data");
-            if (const auto& callback = *static_cast<TaskCallback*>(user_data); callback) {
-              callback(static_cast<TaskEventType>(type));
-            }
-          },
-          &task_callback_->callback);
+      BarelyTask_SetCallback(engine_, task_id_, OnTaskEvent, task_callback_);
     } else {
       BarelyTask_SetCallback(engine_, task_id_, nullptr, nullptr);
     }
@@ -881,6 +877,11 @@ class Task {
     TaskCallback callback = nullptr;
     CallbackNode* prev = nullptr;
     CallbackNode* next = nullptr;
+    uint32_t task_id = 0;
+  };
+  struct CallbackList {
+    CallbackNode* first = nullptr;
+    uint32_t performer_id = 0;
   };
   template <typename T>
   struct Pool {
@@ -907,17 +908,33 @@ class Task {
     if (task_callback->next != nullptr) {
       task_callback->next->prev = task_callback->prev;
     }
+    task_callback->task_id = 0;
     task_callbacks->Release(task_callback);
   }
-  Task(Pool<CallbackNode>* task_callbacks, CallbackNode** first_task_callback,
+  static void OnTaskEvent(BarelyTaskEventType type, void* user_data) noexcept {
+    assert(user_data != nullptr && "Invalid task callback user data");
+    auto* task_callback = static_cast<CallbackNode*>(user_data);
+    if (!task_callback->callback) {
+      return;
+    }
+    // Move the callback out while it runs, so that, it stays alive even if the task is destroyed or
+    // its callback is reset inside the callback.
+    const uint32_t task_id = task_callback->task_id;
+    TaskCallback callback = std::exchange(task_callback->callback, nullptr);
+    callback(static_cast<TaskEventType>(type));
+    if (task_callback->task_id == task_id && !task_callback->callback) {
+      task_callback->callback = std::move(callback);
+    }
+  }
+  Task(Pool<CallbackNode>* task_callbacks, CallbackList* task_callback_list,
        CallbackNode* task_callback, BarelyEngine* engine, uint32_t task_id) noexcept
       : task_callbacks_(task_callbacks),
-        first_task_callback_(first_task_callback),
+        task_callback_list_(task_callback_list),
         task_callback_(task_callback),
         engine_(engine),
         task_id_(task_id) {}
   Pool<CallbackNode>* task_callbacks_ = nullptr;
-  CallbackNode** first_task_callback_ = nullptr;
+  CallbackList* task_callback_list_ = nullptr;
   CallbackNode* task_callback_ = nullptr;
   BarelyEngine* engine_ = nullptr;
   uint32_t task_id_ = 0;
@@ -942,39 +959,42 @@ class Performer {
   /// @return Task.
   Task CreateTask(double position, double duration, int32_t priority,
                   TaskCallback callback) noexcept {
+    if (performer_id_ == 0 || task_callback_list_->performer_id != performer_id_) {
+      return {};
+    }
     const uint32_t task_id = BarelyPerformer_CreateTask(engine_, performer_id_, position, duration,
                                                         priority, nullptr, nullptr);
-    assert(task_id != 0);
-    Task::CallbackNode* task_callback = task_callbacks_->Acquire();
-    *task_callback = {.callback = std::move(callback)};
-
-    if (*first_task_callback_ != nullptr) {
-      (*first_task_callback_)->prev = task_callback;
-      task_callback->next = *first_task_callback_;
+    if (task_id == 0) {
+      return {};
     }
-    *first_task_callback_ = task_callback;
-    BarelyTask_SetCallback(
-        engine_, task_id,
-        [](BarelyTaskEventType type, void* user_data) noexcept {
-          if (user_data != nullptr) {
-            (*static_cast<TaskCallback*>(user_data))(static_cast<TaskEventType>(type));
-          }
-        },
-        &task_callback->callback);
-    return {task_callbacks_, first_task_callback_, task_callback, engine_, task_id};
+    Task::CallbackNode* task_callback = task_callbacks_->Acquire();
+    *task_callback = {.callback = std::move(callback), .task_id = task_id};
+
+    if (task_callback_list_->first != nullptr) {
+      task_callback_list_->first->prev = task_callback;
+      task_callback->next = task_callback_list_->first;
+    }
+    task_callback_list_->first = task_callback;
+    if (task_callback->callback) {
+      BarelyTask_SetCallback(engine_, task_id, Task::OnTaskEvent, task_callback);
+    }
+    return {task_callbacks_, task_callback_list_, task_callback, engine_, task_id};
   }
 
   /// Destroys the performer.
   void Destroy() noexcept {
     if (performer_id_ != 0) {
-      BarelyPerformer_Destroy(std::exchange(engine_, nullptr), std::exchange(performer_id_, 0));
-      Task::CallbackNode* task_callback = *first_task_callback_;
-      while (task_callback != nullptr) {
-        Task::CallbackNode* next_task_callback = task_callback->next;
-        Task::ReleaseTaskCallback(task_callbacks_, task_callback);
-        task_callback = next_task_callback;
+      BarelyPerformer_Destroy(std::exchange(engine_, nullptr), performer_id_);
+      if (task_callback_list_->performer_id == std::exchange(performer_id_, 0)) {
+        Task::CallbackNode* task_callback = task_callback_list_->first;
+        while (task_callback != nullptr) {
+          Task::CallbackNode* next_task_callback = task_callback->next;
+          Task::ReleaseTaskCallback(task_callbacks_, task_callback);
+          task_callback = next_task_callback;
+        }
+        task_callback_list_->performer_id = 0;
+        task_callback_lists_->Release(task_callback_list_);
       }
-      first_task_callbacks_->Release(first_task_callback_);
     }
   }
 
@@ -1021,18 +1041,20 @@ class Performer {
  private:
   friend class Engine;
   Performer(Task::Pool<Task::CallbackNode>* task_callbacks,
-            Task::Pool<Task::CallbackNode*>* first_task_callbacks, BarelyEngine* engine,
+            Task::Pool<Task::CallbackList>* task_callback_lists, BarelyEngine* engine,
             uint32_t performer_id) noexcept
       : task_callbacks_(task_callbacks),
-        first_task_callbacks_(first_task_callbacks),
+        task_callback_lists_(task_callback_lists),
         engine_(engine),
         performer_id_(performer_id) {
-    first_task_callback_ = first_task_callbacks->Acquire();
-    *first_task_callback_ = nullptr;
+    if (performer_id_ != 0) {
+      task_callback_list_ = task_callback_lists->Acquire();
+      *task_callback_list_ = {.performer_id = performer_id};
+    }
   }
   Task::Pool<Task::CallbackNode>* task_callbacks_ = nullptr;
-  Task::Pool<Task::CallbackNode*>* first_task_callbacks_ = nullptr;
-  Task::CallbackNode** first_task_callback_ = nullptr;
+  Task::Pool<Task::CallbackList>* task_callback_lists_ = nullptr;
+  Task::CallbackList* task_callback_list_ = nullptr;
   BarelyEngine* engine_ = nullptr;
   uint32_t performer_id_ = 0;
 };
@@ -1048,8 +1070,8 @@ class Engine {
   /// @param config Engine configuration.
   explicit Engine(const EngineConfig& config) noexcept
       : task_callbacks_(std::make_unique<Task::Pool<Task::CallbackNode>>(config.max_task_count)),
-        first_task_callbacks_(
-            std::make_unique<Task::Pool<Task::CallbackNode*>>(config.max_performer_count)),
+        task_callback_lists_(
+            std::make_unique<Task::Pool<Task::CallbackList>>(config.max_performer_count)),
         allocation_(config.GetRequiredSize()) {
     engine_ =
         BarelyEngine_Create(&config, allocation_.data(), static_cast<int32_t>(allocation_.size()));
@@ -1066,7 +1088,7 @@ class Engine {
   /// @param other Other engine.
   Engine(Engine&& other) noexcept
       : task_callbacks_(std::exchange(other.task_callbacks_, {})),
-        first_task_callbacks_(std::exchange(other.first_task_callbacks_, {})),
+        task_callback_lists_(std::exchange(other.task_callback_lists_, {})),
         allocation_(std::exchange(other.allocation_, {})),
         engine_(std::exchange(other.engine_, nullptr)) {}
 
@@ -1077,7 +1099,7 @@ class Engine {
     if (this != &other) {
       BarelyEngine_Destroy(engine_);
       task_callbacks_ = std::exchange(other.task_callbacks_, {});
-      first_task_callbacks_ = std::exchange(other.first_task_callbacks_, {});
+      task_callback_lists_ = std::exchange(other.task_callback_lists_, {});
       allocation_ = std::exchange(other.allocation_, {});
       engine_ = std::exchange(other.engine_, nullptr);
     }
@@ -1098,7 +1120,7 @@ class Engine {
   /// Creates a new performer.
   /// @return Performer.
   Performer CreatePerformer() noexcept {
-    return {task_callbacks_.get(), first_task_callbacks_.get(), engine_,
+    return {task_callbacks_.get(), task_callback_lists_.get(), engine_,
             BarelyEngine_CreatePerformer(engine_)};
   }
 
@@ -1156,7 +1178,7 @@ class Engine {
  private:
   // Heap allocated fixed size buffers below (for pointer stability on move).
   std::unique_ptr<Task::Pool<Task::CallbackNode>> task_callbacks_;
-  std::unique_ptr<Task::Pool<Task::CallbackNode*>> first_task_callbacks_;
+  std::unique_ptr<Task::Pool<Task::CallbackList>> task_callback_lists_;
   std::vector<std::byte> allocation_;
   BarelyEngine* engine_ = nullptr;
 };

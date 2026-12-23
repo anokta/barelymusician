@@ -207,13 +207,13 @@ void ComposeDrums(int bar, int beat, int beat_count, Engine& engine, int index,
   // Hihat Open.
   if (beat + 1 == beat_count) {
     if (bar % 4 == 3) {
-      add_note(get_beat(1), get_beat(2), kPitchHihatOpen, 0.8);
+      add_note(get_beat(1), get_beat(2), kPitchHihatOpen, 0.8f);
     } else if (bar % 2 == 0) {
-      add_note(get_beat(3), get_beat(4), kPitchHihatOpen, 0.8);
+      add_note(get_beat(3), get_beat(4), kPitchHihatOpen, 0.8f);
     }
   }
   if (beat == 0 && bar % 4 == 0) {
-    add_note(get_beat(0), get_beat(2), kPitchHihatOpen, 0.8);
+    add_note(get_beat(0), get_beat(2), kPitchHihatOpen, 0.8f);
   }
 }
 

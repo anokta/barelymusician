@@ -15,9 +15,9 @@ target_link_libraries(
   miniaudio
 )
 if(MSVC)
-  target_link_options(
+  target_link_libraries(
     barelymusician_examples_common
-    PUBLIC -l user32.lib
+    user32
   )
 elseif(APPLE)
   target_link_options(

@@ -10,7 +10,7 @@ add_library(
   dr_wav INTERFACE
   ${dr_libs_SOURCE_DIR}/dr_wav.h
 )
-include_directories(${dr_libs_SOURCE_DIR})
+include_directories(SYSTEM ${dr_libs_SOURCE_DIR})
 
 FetchContent_Declare(
   midifile
@@ -36,7 +36,7 @@ target_compile_options(
   midifile PRIVATE
   -w
 )
-include_directories(${midifile_SOURCE_DIR}/include)
+include_directories(SYSTEM ${midifile_SOURCE_DIR}/include)
 
 FetchContent_Declare(
   miniaudio
@@ -48,11 +48,7 @@ add_library(
   miniaudio INTERFACE
   ${miniaudio_SOURCE_DIR}/miniaudio.h
 )
-target_compile_options(
-  miniaudio INTERFACE
-  -w
-)
-include_directories(${miniaudio_SOURCE_DIR})
+include_directories(SYSTEM ${miniaudio_SOURCE_DIR})
 
 set(CMAKE_FOLDER examples)
 

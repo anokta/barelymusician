@@ -64,6 +64,10 @@ void AudioCallback(AudioHandle::InputBuffer in, AudioHandle::OutputBuffer out, s
   }
 }
 
+[[nodiscard]] float MidiNoteToPitch(uint8_t midi_note) noexcept {
+  return static_cast<float>(midi_note - 60) / 12.0f;
+}
+
 }  // namespace
 
 int main(void) {
@@ -99,11 +103,11 @@ int main(void) {
       switch (midi_event.type) {
         case MidiMessageType::NoteOn:
           if (const auto note_on_event = midi_event.AsNoteOn(); note_on_event.velocity != 0) {
-            g_instrument.SetNoteOn(note_on_event.note);
+            g_instrument.SetNoteOn(MidiNoteToPitch(note_on_event.note));
           }
           break;
         case MidiMessageType::NoteOff:
-          g_instrument.SetNoteOff(midi_event.AsNoteOff().note);
+          g_instrument.SetNoteOff(MidiNoteToPitch(midi_event.AsNoteOff().note));
           break;
         default:
           break;

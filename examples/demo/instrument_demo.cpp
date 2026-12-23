@@ -47,7 +47,6 @@ constexpr float kRelease = 0.2f;
 constexpr int kVoiceCount = 16;
 constexpr float kDelaySend = 0.2f;
 constexpr float kReverbSend = 0.5f;
-constexpr bool kLoop = true;
 
 constexpr char kSamplePath[] = "data/audio/sample.wav";
 

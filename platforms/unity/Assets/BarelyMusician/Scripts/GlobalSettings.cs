@@ -32,7 +32,7 @@ namespace Barely {
     [Range(0.0f, 1.0f)]
     public float DelayMix = 1.0f;
 
-    [Range(0.0f, 8.0f)]
+    [Range(0.0f, 4.0f)]
     public float DelayTime = 0.0f;
 
     [Range(0.0f, 1.0f)]

@@ -200,7 +200,7 @@ void BarelyEngine::_bind_methods() {
       PropertyInfo(Variant::FLOAT, "delay_mix", PropertyHint::PROPERTY_HINT_RANGE, "0,1,0.01"),
       "set_delay_mix", "get_delay_mix");
   ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "delay_time", PropertyHint::PROPERTY_HINT_RANGE,
-                            "0,8,0.01,suffix:s"),
+                            "0,4,0.01,suffix:s"),
                "set_delay_time", "get_delay_time");
   ADD_PROPERTY(
       PropertyInfo(Variant::FLOAT, "delay_feedback", PropertyHint::PROPERTY_HINT_RANGE, "0,1,0.01"),

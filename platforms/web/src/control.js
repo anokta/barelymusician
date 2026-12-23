@@ -133,7 +133,7 @@ export const ENGINE_CONTROLS = Object.freeze({
     valueType: 'float',
     defaultValue: 0.0,
     minValue: 0.0,
-    maxValue: 8.0,
+    maxValue: 4.0,
   },
   [EngineControlType.DELAY_FEEDBACK]: {
     name: 'Delay Feedback',

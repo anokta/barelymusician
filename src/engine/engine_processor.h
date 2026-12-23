@@ -194,30 +194,51 @@ class EngineProcessor {
         cmd);
   }
 
-  void ProcessFrame(int32_t frame, float output_frame[kStereoChannelCount]) noexcept {
-    float delay_frame[kStereoChannelCount] = {};
-    float reverb_frame[kStereoChannelCount] = {};
-    float sidechain_frame[kStereoChannelCount] = {};
+  void ProcessEffects(int32_t begin_frame, int32_t end_frame, float* output_samples,
+                      int32_t output_channel_count) noexcept {
+    float delay_samples[kStereoChannelCount * kMaxBlockFrameCount];
+    float reverb_samples[kStereoChannelCount * kMaxBlockFrameCount];
+    float stereo_samples[kStereoChannelCount * kMaxBlockFrameCount];
 
-    instrument_processor_.ProcessAllInstruments<true>(frame, delay_frame, reverb_frame,
-                                                      sidechain_frame, output_frame);
-    engine_.sidechain.Process(sidechain_frame, engine_.current_params.sidechain_params);
-    instrument_processor_.ProcessAllInstruments<false>(frame, delay_frame, reverb_frame,
-                                                       sidechain_frame, output_frame);
-    instrument_processor_.ApproachAllInstruments(frame);
+    const int32_t frame_count = end_frame - begin_frame;
+    std::fill_n(delay_samples, kStereoChannelCount * frame_count, 0.0f);
+    std::fill_n(reverb_samples, kStereoChannelCount * frame_count, 0.0f);
+    std::fill_n(stereo_samples, kStereoChannelCount * frame_count, 0.0f);
 
-    engine_.delay_filter.Process(delay_frame, reverb_frame, output_frame,
+    for (int32_t frame = 0; frame < frame_count; ++frame) {
+      float* delay_frame = &delay_samples[kStereoChannelCount * frame];
+      float* reverb_frame = &reverb_samples[kStereoChannelCount * frame];
+      float* stereo_frame = &stereo_samples[kStereoChannelCount * frame];
+      float sidechain_frame[kStereoChannelCount] = {};
+
+      instrument_processor_.ProcessAllInstruments<true>(
+          begin_frame + frame, delay_frame, reverb_frame, sidechain_frame, stereo_frame);
+      engine_.sidechain.Process(sidechain_frame, engine_.current_params.sidechain_params);
+      instrument_processor_.ProcessAllInstruments<false>(
+          begin_frame + frame, delay_frame, reverb_frame, sidechain_frame, stereo_frame);
+      instrument_processor_.ApproachAllInstruments(begin_frame + frame);
+    }
+
+    engine_.delay_filter.Process(delay_samples, reverb_samples, stereo_samples, frame_count,
                                  engine_.current_params.delay_params);
-    engine_.reverb.Process(reverb_frame, output_frame, engine_.current_params.reverb_params);
-
-    engine_.comp.Process(output_frame, engine_.current_params.comp_params);
+    engine_.reverb.Process(reverb_samples, stereo_samples, frame_count,
+                           engine_.current_params.reverb_params);
 
     // Soft-clip with -6dB headroom.
     const float gain = engine_.current_params.gain * 0.5f;
-    output_frame[0] = SoftClip(output_frame[0], gain);
-    output_frame[1] = SoftClip(output_frame[1], gain);
+    for (int32_t frame = 0; frame < frame_count; ++frame) {
+      float* stereo_frame = &stereo_samples[kStereoChannelCount * frame];
+      engine_.comp.Process(stereo_frame, engine_.current_params.comp_params);
 
-    engine_.Approach();
+      float* output_frame = &output_samples[frame * output_channel_count];
+      if (output_channel_count > 1) {
+        output_frame[0] = SoftClip(stereo_frame[0], gain);
+        output_frame[1] = SoftClip(stereo_frame[1], gain);
+      } else {  // downmix to mono
+        output_frame[0] =
+            0.5f * (SoftClip(stereo_frame[0], gain) + SoftClip(stereo_frame[1], gain));
+      }
+    }
   }
 
   void ProcessSamples(float* output_samples, int32_t output_channel_count,
@@ -225,15 +246,15 @@ class EngineProcessor {
     for (int32_t frame = 0; frame < output_frame_count; frame += kMaxBlockFrameCount) {
       const int32_t block_frame_count = std::min(output_frame_count - frame, kMaxBlockFrameCount);
       instrument_processor_.ProcessAllVoices(block_frame_count);
-      for (int32_t block_frame = 0; block_frame < block_frame_count; ++block_frame) {
-        float* output_frame = &output_samples[(frame + block_frame) * output_channel_count];
-        if (output_channel_count > 1) {
-          ProcessFrame(block_frame, output_frame);
-        } else {  // downmix to mono
-          float stereo_frame[kStereoChannelCount] = {};
-          ProcessFrame(block_frame, stereo_frame);
-          output_frame[0] = 0.5f * (stereo_frame[0] + stereo_frame[1]);
-        }
+      for (int32_t block_frame = 0; block_frame < block_frame_count;) {
+        // Effects are processed frame by frame while their params are smoothed.
+        const int32_t end_frame =
+            (engine_.remaining_smoothing_frame_count > 0) ? (block_frame + 1) : block_frame_count;
+        ProcessEffects(block_frame, end_frame,
+                       &output_samples[(frame + block_frame) * output_channel_count],
+                       output_channel_count);
+        engine_.Approach();
+        block_frame = end_frame;
       }
     }
   }

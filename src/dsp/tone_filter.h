@@ -12,6 +12,7 @@ namespace barely {
 struct ToneFilterParams {
   float g = 0.0f;
   float k = 1.0f;
+  float a = 1.0f;  // 1 / (1 + g * (g + k))
   float tilt_amount = 0.0f;
   float tilt_coeff = 0.0f;
 
@@ -20,6 +21,7 @@ struct ToneFilterParams {
   void Approach(const ToneFilterParams& params, float coeff) noexcept {
     ApproachValue(g, params.g, coeff);
     ApproachValue(k, params.k, coeff);
+    UpdateA();
     ApproachValue(tilt_amount, params.tilt_amount, coeff);
     ApproachValue(tilt_coeff, params.tilt_coeff, coeff);
   }
@@ -28,6 +30,7 @@ struct ToneFilterParams {
     const float max_freq = 0.49f * sample_rate;
     const float freq = GetFrequency(cutoff, max_freq);
     g = std::tan(std::numbers::pi_v<float> * freq / sample_rate);
+    UpdateA();
 
     static constexpr float kBaseTiltFreq = 1800.0f;
     static constexpr float kTiltFollowAmount = 0.5f;
@@ -44,12 +47,15 @@ struct ToneFilterParams {
     static constexpr float kMinQInverse = 1.0f / kMinQ;
     static constexpr float kMaxQ = 10.0f;
     k = 1.0f / std::min(kMinQ * std::pow(kMaxQ * kMinQInverse, resonance), kMaxQ);
+    UpdateA();
   }
 
   void SetTone(float tone) noexcept {
     static constexpr float kTiltStrength = 0.6f;
     tilt_amount = tone * kTiltStrength;
   }
+
+  void UpdateA() noexcept { a = 1.0f / (1.0f + g * (g + k)); }
 };
 
 // State-variable filter with tone adjustment.
@@ -57,8 +63,7 @@ class ToneFilter {
  public:
   float Next(float input, const ToneFilterParams& params) noexcept {
     // SVF.
-    const float a = 1.0f / (1.0f + params.g * (params.g + params.k));
-    const float v1 = a * (s1_ + params.g * (input - s2_));
+    const float v1 = params.a * (s1_ + params.g * (input - s2_));
     const float v2 = s2_ + params.g * v1;
 
     s1_ = 2.0f * v1 - s1_;

@@ -49,11 +49,21 @@ class DelayFilter {
     assert(max_frame_count > 0);
   }
 
-  void Process(float input_frame[kStereoChannelCount], float reverb_frame[kStereoChannelCount],
-               float output_frame[kStereoChannelCount], const DelayParams& params) noexcept {
+  void Process(const float* input_samples, float* reverb_samples, float* output_samples,
+               int32_t frame_count, const DelayParams& params) noexcept {
     assert(params.frame_count > 0);
     assert(static_cast<uint32_t>(params.frame_count) <= max_frame_count_);
+    for (int32_t frame = 0; frame < frame_count; ++frame) {
+      ProcessFrame(&input_samples[kStereoChannelCount * frame],
+                   &reverb_samples[kStereoChannelCount * frame],
+                   &output_samples[kStereoChannelCount * frame], params);
+    }
+  }
 
+ private:
+  void ProcessFrame(const float input_frame[kStereoChannelCount],
+                    float reverb_frame[kStereoChannelCount],
+                    float output_frame[kStereoChannelCount], const DelayParams& params) noexcept {
     if (input_frame[0] == 0.0f && input_frame[1] == 0.0f &&
         silent_frame_count_ == max_frame_count_) {  // skip if silent
       return;
@@ -105,7 +115,6 @@ class DelayFilter {
     silent_frame_count_ = is_silent ? std::min(silent_frame_count_ + 1, max_frame_count_) : 0;
   }
 
- private:
   // Delay samples are stored in 16 bits with 12db headroom to reduce the memory footprint.
   static constexpr float kSampleScale = 8192.0f;  // [-4.0f, 4.0f]
 

@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cassert>
 #include <cmath>
 #include <cstdint>
 
@@ -52,48 +53,72 @@ class Reverb {
     silent_frame_count_ = max_frame_count_;
   }
 
-  void Process(const float input_frame[kStereoChannelCount],
-               float output_frame[kStereoChannelCount], const ReverbParams& params) noexcept {
-    if (!params.freeze && input_frame[0] == 0.0f && input_frame[1] == 0.0f &&
-        silent_frame_count_ == max_frame_count_) {  // skip if silent
-      return;
-    }
-
-    float damping_ratio = 0.0f;
-    float feedback = kMaxDelayFeedback;
-    float input_sample = 0.0f;
-    if (!params.freeze) {
-      damping_ratio = params.damping_ratio;
-      feedback = params.feedback;
-      input_sample = (input_frame[0] + input_frame[1]) * kStereoInputGain;
-    }
-
-    float wet_frame[kStereoChannelCount] = {};
-    float peak = 0.0f;
-    for (int channel = 0; channel < kStereoChannelCount; ++channel) {
-      for (int i = 0; i < kCombFilterCount; ++i) {
-        const float comb_sample =
-            comb_filters_[channel][i].Process(input_sample, feedback, damping_ratio);
-        wet_frame[channel] += comb_sample;
-        peak = std::max(peak, std::abs(comb_sample));
+  void Process(const float* input_samples, float* output_samples, int32_t frame_count,
+               const ReverbParams& params) noexcept {
+    assert(frame_count <= kMaxBlockFrameCount);
+    for (int32_t frame = 0; frame < frame_count;) {
+      if (!params.freeze && input_samples[kStereoChannelCount * frame] == 0.0f &&
+          input_samples[kStereoChannelCount * frame + 1] == 0.0f &&
+          silent_frame_count_ == max_frame_count_) {  // skip if silent
+        ++frame;
+        continue;
       }
-      for (int i = 0; i < kAllPassFilterCount; ++i) {
-        wet_frame[channel] = all_pass_filters_[channel][i].Process(wet_frame[channel]);
-      }
-      peak = std::max(peak, std::abs(wet_frame[channel]));
+      // No frame can be skipped until the silent frame count reaches its maximum.
+      const int32_t run_frame_count =
+          params.freeze ? (frame_count - frame)
+                        : std::clamp(static_cast<int32_t>(max_frame_count_ - silent_frame_count_),
+                                     1, frame_count - frame);
+      ProcessFrames(&input_samples[kStereoChannelCount * frame],
+                    &output_samples[kStereoChannelCount * frame], run_frame_count, params);
+      frame += run_frame_count;
     }
-
-    silent_frame_count_ = (!params.freeze && input_sample == 0.0f && peak < kSilenceThreshold)
-                              ? std::min(silent_frame_count_ + 1, max_frame_count_)
-                              : 0;
-
-    const float wet_1 = params.mix * 0.5f * (1.0f + params.width);
-    const float wet_2 = params.mix * 0.5f * (1.0f - params.width);
-    output_frame[0] += wet_1 * wet_frame[0] + wet_2 * wet_frame[1];
-    output_frame[1] += wet_1 * wet_frame[1] + wet_2 * wet_frame[0];
   }
 
  private:
+  void ProcessFrames(const float* input_samples, float* output_samples, int32_t frame_count,
+                     const ReverbParams& params) noexcept {
+    float damping_ratio = 0.0f;
+    float feedback = kMaxDelayFeedback;
+    float mono_input_samples[kMaxBlockFrameCount] = {};
+    if (!params.freeze) {
+      damping_ratio = params.damping_ratio;
+      feedback = params.feedback;
+      for (int32_t frame = 0; frame < frame_count; ++frame) {
+        mono_input_samples[frame] = (input_samples[kStereoChannelCount * frame] +
+                                     input_samples[kStereoChannelCount * frame + 1]) *
+                                    kStereoInputGain;
+      }
+    }
+
+    float wet_samples[kStereoChannelCount][kMaxBlockFrameCount] = {};
+    float peaks[kMaxBlockFrameCount] = {};
+    for (int channel = 0; channel < kStereoChannelCount; ++channel) {
+      for (int i = 0; i < kCombFilterCount; ++i) {
+        comb_filters_[channel][i].Process(mono_input_samples, wet_samples[channel], peaks,
+                                          frame_count, feedback, damping_ratio);
+      }
+      for (int i = 0; i < kAllPassFilterCount; ++i) {
+        all_pass_filters_[channel][i].Process(wet_samples[channel], frame_count);
+      }
+      for (int32_t frame = 0; frame < frame_count; ++frame) {
+        peaks[frame] = std::max(peaks[frame], std::abs(wet_samples[channel][frame]));
+      }
+    }
+
+    const float wet_1 = params.mix * 0.5f * (1.0f + params.width);
+    const float wet_2 = params.mix * 0.5f * (1.0f - params.width);
+    for (int32_t frame = 0; frame < frame_count; ++frame) {
+      silent_frame_count_ =
+          (!params.freeze && mono_input_samples[frame] == 0.0f && peaks[frame] < kSilenceThreshold)
+              ? std::min(silent_frame_count_ + 1, max_frame_count_)
+              : 0;
+      output_samples[kStereoChannelCount * frame] +=
+          wet_1 * wet_samples[0][frame] + wet_2 * wet_samples[1][frame];
+      output_samples[kStereoChannelCount * frame + 1] +=
+          wet_1 * wet_samples[1][frame] + wet_2 * wet_samples[0][frame];
+    }
+  }
+
   static constexpr float kTuningSampleRate = 44100.0f;
 
   static constexpr int kCombFilterCount = 8;
@@ -130,14 +155,23 @@ class Reverb {
       frame_count_ = frame_count;
     }
 
-    [[nodiscard]] float Process(float input_sample, float feedback, float damping_ratio) noexcept {
-      const float output_sample = delay_samples_[write_frame_];
-      damped_sample_ = std::lerp(output_sample, damped_sample_, damping_ratio);
-      delay_samples_[write_frame_] = input_sample + damped_sample_ * feedback;
-      if (++write_frame_ == frame_count_) {
-        write_frame_ = 0;
+    // Adds the output samples, and updates their peaks.
+    void Process(const float* input_samples, float* output_samples, float* peaks,
+                 int32_t frame_count, float feedback, float damping_ratio) noexcept {
+      float damped_sample = damped_sample_;
+      uint32_t write_frame = write_frame_;
+      for (int32_t frame = 0; frame < frame_count; ++frame) {
+        const float output_sample = delay_samples_[write_frame];
+        damped_sample = std::lerp(output_sample, damped_sample, damping_ratio);
+        delay_samples_[write_frame] = input_samples[frame] + damped_sample * feedback;
+        if (++write_frame == frame_count_) {
+          write_frame = 0;
+        }
+        output_samples[frame] += output_sample;
+        peaks[frame] = std::max(peaks[frame], std::abs(output_sample));
       }
-      return output_sample;
+      damped_sample_ = damped_sample;
+      write_frame_ = write_frame;
     }
 
    private:
@@ -154,14 +188,18 @@ class Reverb {
       frame_count_ = frame_count;
     }
 
-    [[nodiscard]] float Process(float input_sample) noexcept {
-      const float delayed_sample = delay_samples_[write_frame_];
-      const float output_sample = delayed_sample - input_sample;
-      delay_samples_[write_frame_] = input_sample + delayed_sample * kAllPassFeedback;
-      if (++write_frame_ == frame_count_) {
-        write_frame_ = 0;
+    // Processes the samples in place.
+    void Process(float* samples, int32_t frame_count) noexcept {
+      uint32_t write_frame = write_frame_;
+      for (int32_t frame = 0; frame < frame_count; ++frame) {
+        const float delayed_sample = delay_samples_[write_frame];
+        delay_samples_[write_frame] = samples[frame] + delayed_sample * kAllPassFeedback;
+        samples[frame] = delayed_sample - samples[frame];
+        if (++write_frame == frame_count_) {
+          write_frame = 0;
+        }
       }
-      return output_sample;
+      write_frame_ = write_frame;
     }
 
    private:

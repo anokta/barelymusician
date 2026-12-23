@@ -52,7 +52,7 @@ template <int kUpdateCount>
 void BM_BarelyEngine_ProcessInstrumentUpdates(State& state) {
   Engine engine(kSampleRate);
 
-  auto instrument = engine.CreateInstrument();
+  Instrument instrument = engine.CreateInstrument();
   instrument.SetControl(InstrumentControlType::kOscMode, OscMode::kCrossfade);
   instrument.SetControl(InstrumentControlType::kOscShape, 0.0f);
 
@@ -90,7 +90,7 @@ void BM_BarelyEngine_ProcessMultipleInstruments(State& state) {
   Engine engine(kSampleRate);
 
   for (int i = 0; i < kInstrumentCount; ++i) {
-    auto instrument = engine.CreateInstrument();
+    Instrument instrument = engine.CreateInstrument();
     instrument.SetControl(InstrumentControlType::kOscMode, OscMode::kCrossfade);
     instrument.SetControl(InstrumentControlType::kOscShape, 0.0f);
     const int voice_count =
@@ -112,13 +112,44 @@ BENCHMARK(BM_BarelyEngine_ProcessMultipleInstruments<20>);
 BENCHMARK(BM_BarelyEngine_ProcessMultipleInstruments<50>);
 BENCHMARK(BM_BarelyEngine_ProcessMultipleInstruments<100>);
 
+void BM_BarelyEngine_ProcessWithEffects(State& state) {
+  Engine engine(kSampleRate);
+  engine.SetControl(EngineControlType::kCompThreshold, 0.5f);
+  engine.SetControl(EngineControlType::kCompRatio, 0.5f);
+  engine.SetControl(EngineControlType::kDelayTime, 0.25f);
+  engine.SetControl(EngineControlType::kDelayFeedback, 0.5f);
+  engine.SetControl(EngineControlType::kReverbRoomSize, 0.5f);
+  engine.SetControl(EngineControlType::kSidechainThreshold, 0.5f);
+  engine.SetControl(EngineControlType::kSidechainRatio, 0.5f);
+
+  Instrument kick = engine.CreateInstrument();
+  kick.SetControl(InstrumentControlType::kOscMix, 1.0f);
+  kick.SetControl(InstrumentControlType::kSidechainSend, 1.0f);
+  kick.SetNoteOn(-2.0f);
+
+  Instrument pad = engine.CreateInstrument();
+  pad.SetControl(InstrumentControlType::kOscMix, 1.0f);
+  pad.SetControl(InstrumentControlType::kDelaySend, 0.5f);
+  pad.SetControl(InstrumentControlType::kReverbSend, 0.5f);
+  pad.SetControl(InstrumentControlType::kSidechainSend, -1.0f);
+  pad.SetNoteOn(0.0f);
+
+  std::array<float, kChannelCount * kFrameCount> output_samples;
+  engine.Process(output_samples.data(), kChannelCount, kFrameCount, 0.0);  // start voices
+
+  for (const auto _ : state) {  // NOLINT(clang-analyzer-deadcode.DeadStores)
+    engine.Process(output_samples.data(), kChannelCount, kFrameCount, 0.0);
+  }
+}
+BENCHMARK(BM_BarelyEngine_ProcessWithEffects);
+
 void BM_BarelyInstrument_PlaySingleNoteWithLoopingSample(State& state) {
   constexpr std::array<float, 5> kSamples = {-0.5f, -0.25f, 0.0f, 0.25f, 1.0f};
   const std::array<Slice, 1> kSlices = {Slice(kSamples, kSampleRate, 0.0)};
 
   Engine engine(kSampleRate);
 
-  auto instrument = engine.CreateInstrument();
+  Instrument instrument = engine.CreateInstrument();
   instrument.SetControl(InstrumentControlType::kSliceMode, SliceMode::kLoop);
   instrument.SetSampleData(kSlices);
   instrument.SetControl(InstrumentControlType::kFilterCutoff, 0.5f);
@@ -136,7 +167,7 @@ BENCHMARK(BM_BarelyInstrument_PlaySingleNoteWithLoopingSample);
 void BM_BarelyInstrument_PlaySingleNoteWithNoise(State& state) {
   Engine engine(kSampleRate);
 
-  auto instrument = engine.CreateInstrument();
+  Instrument instrument = engine.CreateInstrument();
   instrument.SetControl(InstrumentControlType::kOscMode, OscMode::kCrossfade);
   instrument.SetControl(InstrumentControlType::kOscMix, 1.0f);
   instrument.SetControl(InstrumentControlType::kOscNoiseMix, 1.0f);
@@ -155,7 +186,7 @@ template <int kVoiceCount, float kOscShape>
 void BM_BarelyInstrument_PlayMultipleNotesWithOsc(State& state) {
   Engine engine(kSampleRate);
 
-  auto instrument = engine.CreateInstrument();
+  Instrument instrument = engine.CreateInstrument();
   instrument.SetControl(InstrumentControlType::kOscMode, OscMode::kCrossfade);
   instrument.SetControl(InstrumentControlType::kOscMix, 1.0f);
   instrument.SetControl(InstrumentControlType::kOscShape, kOscShape);
@@ -182,7 +213,7 @@ BENCHMARK(BM_BarelyInstrument_PlayMultipleNotesWithOsc<16, 1.0f>);
 void BM_BarelyInstrument_SetMultipleControls(State& state) {
   Engine engine(kSampleRate);
 
-  auto instrument = engine.CreateInstrument();
+  Instrument instrument = engine.CreateInstrument();
   int i = 0;
 
   for (const auto _ : state) {  // NOLINT(clang-analyzer-deadcode.DeadStores)

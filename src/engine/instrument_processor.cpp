@@ -84,13 +84,13 @@ void InstrumentProcessor::SetControl(uint32_t instrument_index, BarelyInstrument
       params.voice_params.distortion_drive = 1.0f + kDistortionDriveRange * value;
     } break;
     case BarelyInstrumentControlType_kDelaySend:
-      params.voice_params.delay_send = value;
+      params.target_send_params.delay_send = value;
       break;
     case BarelyInstrumentControlType_kReverbSend:
-      params.voice_params.reverb_send = value;
+      params.target_send_params.reverb_send = value;
       break;
     case BarelyInstrumentControlType_kSidechainSend:
-      params.voice_params.sidechain_send = value;
+      params.target_send_params.sidechain_send = value;
       break;
     case BarelyInstrumentControlType_kFilterCutoff:
       params.voice_params.filter_params.SetCutoff(engine_.sample_rate, value);
@@ -129,6 +129,11 @@ void InstrumentProcessor::SetControl(uint32_t instrument_index, BarelyInstrument
     default:
       assert(!"Invalid control type");
       return;
+  }
+  if (params.first_voice_index == kInvalidIndex) {
+    params.current_send_params = params.target_send_params;  // skip smoothing if there is no output
+  } else {
+    params.remaining_smoothing_frame_count = engine_.smoothing_frame_count;
   }
   uint32_t voice_index = params.first_voice_index;
   while (voice_index != kInvalidIndex) {

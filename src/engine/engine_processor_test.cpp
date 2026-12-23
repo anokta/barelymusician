@@ -108,5 +108,43 @@ TEST(EngineProcessorTest, PlayNote) {
   }
 }
 
+// Tests that a note is processed once in each frame while its sidechain send changes its sign.
+TEST(EngineProcessorTest, PlayNoteWithChangingSidechainSend) {
+  constexpr int kFrameCount = 200;
+  constexpr float kPitch = 0.0f;
+
+  // The sidechain has no gain reduction by default, so the output is the same as without a send.
+  std::array<std::array<float, kStereoChannelCount * kFrameCount>, 2> samples;
+  for (const bool has_sidechain_send : {false, true}) {
+    const auto size = GetAllocSize<EngineState>(EngineConfig(kSampleRate));
+    const auto data = std::make_unique<std::byte[]>(size);
+    Arena arena(data.get(), size);
+    EngineState engine(arena, EngineConfig(kSampleRate));
+    EngineProcessor processor(engine);
+
+    engine.ScheduleCmd(InstrumentCreateCmd{kInstrumentIndex});
+    engine.ScheduleCmd(
+        InstrumentControlCmd{kInstrumentIndex, BarelyInstrumentControlType_kOscMix, 1.0f});
+    if (has_sidechain_send) {
+      engine.ScheduleCmd(
+          InstrumentControlCmd{kInstrumentIndex, BarelyInstrumentControlType_kSidechainSend, 1.0f});
+    }
+    engine.ScheduleCmd(NoteOnCmd{kInstrumentIndex, kPitch});
+    if (has_sidechain_send) {
+      engine.timestamp = 0.05;
+      engine.ScheduleCmd(InstrumentControlCmd{kInstrumentIndex,
+                                              BarelyInstrumentControlType_kSidechainSend, -1.0f});
+    }
+
+    auto& output_samples = samples[has_sidechain_send ? 1 : 0];
+    output_samples.fill(0.0f);
+    processor.Process(output_samples.data(), kStereoChannelCount, kFrameCount, 0.0);
+  }
+
+  for (int i = 0; i < kStereoChannelCount * kFrameCount; ++i) {
+    EXPECT_FLOAT_EQ(samples[1][i], samples[0][i]) << "sample=" << i;
+  }
+}
+
 }  // namespace
 }  // namespace barely

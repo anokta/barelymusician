@@ -68,9 +68,6 @@ struct VoiceState {
     ApproachValue(params.osc_shape, new_params.osc_shape, coeff);
     ApproachValue(params.osc_skew, new_params.osc_skew, coeff);
     ApproachValue(params.stereo_pan, new_params.stereo_pan, coeff);
-    ApproachValue(params.delay_send, new_params.delay_send, coeff);
-    ApproachValue(params.reverb_send, new_params.reverb_send, coeff);
-    ApproachValue(params.sidechain_send, new_params.sidechain_send, coeff);
     ApproachValue(params.osc_increment, note_params.osc_increment * new_params.osc_increment,
                   coeff);
     ApproachValue(params.slice_increment, note_params.slice_increment * new_params.slice_increment,

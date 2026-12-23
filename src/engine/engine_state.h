@@ -64,6 +64,8 @@ struct EngineState {
         queued_sample_data_counts(
             arena.AllocArray<std::atomic<int32_t>>(config.max_instrument_count)),
 
+        output_instrument_indices(arena.AllocArray<uint32_t>(config.max_instrument_count)),
+
         sample_rate(static_cast<float>(config.sample_rate)),
         smoothing_coeff(GetCoefficient(sample_rate, kSmoothingSeconds)),
         smoothing_frame_count(
@@ -110,6 +112,9 @@ struct EngineState {
   InstrumentParams* instrument_params = nullptr;
 
   std::atomic<int32_t>* queued_sample_data_counts = nullptr;  // queued commands per instrument
+
+  uint32_t* output_instrument_indices = nullptr;  // instruments with output in the current frame
+  uint32_t output_instrument_count = 0;
 
   float sample_rate = 0.0f;  // hertz
   float smoothing_coeff = 0.0f;

@@ -199,11 +199,13 @@ class EngineProcessor {
     float reverb_frame[kStereoChannelCount] = {};
     float sidechain_frame[kStereoChannelCount] = {};
 
-    instrument_processor_.ProcessAllVoices<true>(delay_frame, reverb_frame, sidechain_frame,
-                                                 output_frame);
+    instrument_processor_.ProcessAllVoices();
+
+    instrument_processor_.ProcessAllInstruments<true>(delay_frame, reverb_frame, sidechain_frame,
+                                                      output_frame);
     engine_.sidechain.Process(sidechain_frame, engine_.current_params.sidechain_params);
-    instrument_processor_.ProcessAllVoices<false>(delay_frame, reverb_frame, sidechain_frame,
-                                                  output_frame);
+    instrument_processor_.ProcessAllInstruments<false>(delay_frame, reverb_frame, sidechain_frame,
+                                                       output_frame);
 
     engine_.delay_filter.Process(delay_frame, reverb_frame, output_frame,
                                  engine_.current_params.delay_params);

@@ -7,6 +7,7 @@
 #include <cstdint>
 
 #include "core/constants.h"
+#include "core/control.h"
 #include "dsp/bit_crusher.h"
 #include "dsp/compressor.h"
 #include "dsp/delay_filter.h"
@@ -22,6 +23,18 @@ struct EffectParams {
   DelayParams delay_params = {};
   ReverbParams reverb_params = {};
   float gain = 1.0f;
+};
+
+struct SendParams {
+  float delay_send = 0.0f;
+  float reverb_send = 0.0f;
+  float sidechain_send = 0.0f;
+
+  void Approach(const SendParams& params, float coeff) noexcept {
+    ApproachValue(delay_send, params.delay_send, coeff);
+    ApproachValue(reverb_send, params.reverb_send, coeff);
+    ApproachValue(sidechain_send, params.sidechain_send, coeff);
+  }
 };
 
 struct VoiceParams {
@@ -44,10 +57,6 @@ struct VoiceParams {
 
   float stereo_pan = 0.0f;
 
-  float delay_send = 0.0f;
-  float reverb_send = 0.0f;
-  float sidechain_send = 0.0f;
-
   // Per-sample increments.
   float osc_increment = 0.0f;
   float slice_increment = 0.0f;
@@ -56,6 +65,9 @@ struct VoiceParams {
 struct InstrumentParams {
   VoiceParams voice_params = {};
   Envelope::Adr adr = {};
+
+  SendParams current_send_params = {};
+  SendParams target_send_params = {};
 
   BarelyOscMode osc_mode = BarelyOscMode_kCrossfade;
   BarelySliceMode slice_mode = BarelySliceMode_kSustain;
@@ -67,6 +79,11 @@ struct InstrumentParams {
   uint32_t first_voice_index = kInvalidIndex;
 
   uint32_t voice_count = 8;
+
+  uint32_t remaining_smoothing_frame_count = 0;  // of the send params
+
+  float output_frame[kStereoChannelCount] = {};  // of all voices
+  bool has_output = false;
 
   bool should_retrigger = false;
 };

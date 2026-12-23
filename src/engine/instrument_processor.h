@@ -62,23 +62,38 @@ class InstrumentProcessor {
     }
   }
 
-  template <bool kIsSidechainSend = false>
-  void ProcessAllVoices(float delay_frame[kStereoChannelCount],
-                        float reverb_frame[kStereoChannelCount],
-                        float sidechain_frame[kStereoChannelCount],
-                        float output_frame[kStereoChannelCount]) noexcept {
+  template <bool kIsSidechainSend>
+  void ProcessAllInstruments(float delay_frame[kStereoChannelCount],
+                             float reverb_frame[kStereoChannelCount],
+                             float sidechain_frame[kStereoChannelCount],
+                             float output_frame[kStereoChannelCount]) noexcept {
+    for (uint32_t i = 0; i < engine_.output_instrument_count; ++i) {
+      auto& params = engine_.instrument_params[engine_.output_instrument_indices[i]];
+      if (params.has_output &&
+          (params.current_send_params.sidechain_send > 0.0f) == kIsSidechainSend) {
+        ProcessInstrument<kIsSidechainSend>(params, delay_frame, reverb_frame, sidechain_frame,
+                                            output_frame);
+      }
+    }
+  }
+
+  void ProcessAllVoices() noexcept {
+    engine_.output_instrument_count = 0;
     for (uint32_t i = 0; i < engine_.voice_pool.ActiveCount();) {
       const uint32_t voice_index = engine_.voice_pool.GetActive(i);
       VoiceState& voice = engine_.GetVoice(voice_index);
-      if constexpr (kIsSidechainSend) {
-        if (!voice.envelope.IsActive()) {
-          ReleaseVoice(voice, engine_.instrument_params[voice.instrument_index]);
-          engine_.voice_pool.Release(voice_index);
-          continue;
-        }
+      auto& params = engine_.instrument_params[voice.instrument_index];
+      if (!voice.envelope.IsActive()) {
+        ReleaseVoice(voice, params);
+        engine_.voice_pool.Release(voice_index);
+        continue;
       }
-      ProcessVoice<kIsSidechainSend>(voice, engine_.instrument_params[voice.instrument_index],
-                                     delay_frame, reverb_frame, sidechain_frame, output_frame);
+      if (!params.has_output) {
+        params.has_output = true;
+        engine_.output_instrument_indices[engine_.output_instrument_count++] =
+            voice.instrument_index;
+      }
+      ProcessVoice(voice, params);
       ++i;
     }
   }
@@ -102,21 +117,53 @@ class InstrumentProcessor {
     voice.next_voice_index = kInvalidIndex;
   }
 
-  template <bool kIsSidechainSend = false>
-  void ProcessVoice(VoiceState& voice, const InstrumentParams& instrument_params,
-                    float delay_frame[kStereoChannelCount], float reverb_frame[kStereoChannelCount],
-                    float sidechain_frame[kStereoChannelCount],
-                    float output_frame[kStereoChannelCount]) noexcept {
+  template <bool kIsSidechainSend>
+  void ProcessInstrument(InstrumentParams& params, float delay_frame[kStereoChannelCount],
+                         float reverb_frame[kStereoChannelCount],
+                         float sidechain_frame[kStereoChannelCount],
+                         float output_frame[kStereoChannelCount]) noexcept {
+    const SendParams& send_params = params.current_send_params;
+
+    float left_output = params.output_frame[0];   // NOLINT(misc-const-correctness)
+    float right_output = params.output_frame[1];  // NOLINT(misc-const-correctness)
+
     if constexpr (kIsSidechainSend) {
-      if (voice.params.sidechain_send <= 0.0f) {
-        return;
-      }
+      sidechain_frame[0] += send_params.sidechain_send * left_output;
+      sidechain_frame[1] += send_params.sidechain_send * right_output;
     } else {
-      if (voice.params.sidechain_send > 0.0f) {
-        return;
+      if (send_params.sidechain_send < 0.0f) {
+        const float sidechain_send = -send_params.sidechain_send;
+        left_output = std::lerp(left_output, sidechain_frame[0] * left_output, sidechain_send);
+        right_output = std::lerp(right_output, sidechain_frame[1] * right_output, sidechain_send);
       }
     }
 
+    delay_frame[0] += send_params.delay_send * left_output;
+    delay_frame[1] += send_params.delay_send * right_output;
+
+    const float wet_scale = std::min(send_params.reverb_send, 1.0f);
+    reverb_frame[0] += wet_scale * left_output;
+    reverb_frame[1] += wet_scale * right_output;
+
+    const float dry_scale =
+        (send_params.reverb_send <= 1.0f) ? 1.0f : (2.0f - send_params.reverb_send);
+    output_frame[0] += dry_scale * left_output;
+    output_frame[1] += dry_scale * right_output;
+
+    params.output_frame[0] = 0.0f;
+    params.output_frame[1] = 0.0f;
+    params.has_output = false;
+
+    if (params.remaining_smoothing_frame_count > 0) {
+      if (--params.remaining_smoothing_frame_count == 0) {
+        params.current_send_params = params.target_send_params;
+      } else {
+        params.current_send_params.Approach(params.target_send_params, engine_.smoothing_coeff);
+      }
+    }
+  }
+
+  void ProcessVoice(VoiceState& voice, InstrumentParams& instrument_params) noexcept {
     const SliceState* slice = engine_.GetSlice(voice.instrument_index, voice.slice_index);
 
     if (voice.stop_on_slice_end &&
@@ -197,33 +244,8 @@ class InstrumentProcessor {
     output *= voice.params.gain;
 
     const float left_gain = 0.5f * (1.0f - voice.params.stereo_pan);
-    const float right_gain = 1.0f - left_gain;
-
-    float left_output = left_gain * output;    // NOLINT(misc-const-correctness)
-    float right_output = right_gain * output;  // NOLINT(misc-const-correctness)
-
-    if constexpr (kIsSidechainSend) {
-      sidechain_frame[0] += voice.params.sidechain_send * left_output;
-      sidechain_frame[1] += voice.params.sidechain_send * right_output;
-    } else {
-      if (voice.params.sidechain_send < 0.0f) {
-        const float sidechain_send = -voice.params.sidechain_send;
-        left_output = std::lerp(left_output, sidechain_frame[0] * left_output, sidechain_send);
-        right_output = std::lerp(right_output, sidechain_frame[1] * right_output, sidechain_send);
-      }
-    }
-
-    delay_frame[0] += voice.params.delay_send * left_output;
-    delay_frame[1] += voice.params.delay_send * right_output;
-
-    const float wet_scale = std::min(voice.params.reverb_send, 1.0f);
-    reverb_frame[0] += wet_scale * left_output;
-    reverb_frame[1] += wet_scale * right_output;
-
-    const float dry_scale =
-        (voice.params.reverb_send <= 1.0f) ? 1.0f : (2.0f - voice.params.reverb_send);
-    output_frame[0] += dry_scale * left_output;
-    output_frame[1] += dry_scale * right_output;
+    instrument_params.output_frame[0] += left_gain * output;
+    instrument_params.output_frame[1] += (1.0f - left_gain) * output;
 
     voice.Approach(instrument_params.voice_params, engine_.smoothing_coeff);
   }

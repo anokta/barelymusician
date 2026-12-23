@@ -14,6 +14,9 @@ inline constexpr uint32_t kInvalidIndex = UINT32_MAX;
 // Maximum delay feedback to keep the output stable.
 inline constexpr float kMaxDelayFeedback = 0.9995f;
 
+// Maximum number of frames to process per block.
+inline constexpr int32_t kMaxBlockFrameCount = 64;
+
 // Minimum filter frequency in hertz.
 inline constexpr float kMinFilterFreq = 20.0f;
 

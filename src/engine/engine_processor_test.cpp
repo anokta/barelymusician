@@ -2,10 +2,12 @@
 
 #include <barelymusician.h>
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <utility>
 
 #include "core/arena.h"
 #include "core/constants.h"
@@ -143,6 +145,94 @@ TEST(EngineProcessorTest, PlayNoteWithChangingSidechainSend) {
 
   for (int i = 0; i < kStereoChannelCount * kFrameCount; ++i) {
     EXPECT_FLOAT_EQ(samples[1][i], samples[0][i]) << "sample=" << i;
+  }
+}
+
+TEST(EngineProcessorTest, PlayNoteAfterVoiceEnds) {
+  constexpr int kFrameCount = 50;
+  constexpr float kHeldPitch = 0.0f;
+
+  const auto size = GetAllocSize<EngineState>(EngineConfig(kSampleRate));
+  const auto data = std::make_unique<std::byte[]>(size);
+  Arena arena(data.get(), size);
+  EngineState engine(arena, EngineConfig(kSampleRate));
+  EngineProcessor processor(engine);
+
+  const auto schedule_cmd = [&](int frame, Cmd cmd) {
+    engine.timestamp = (static_cast<double>(frame) + 0.5) / kSampleRate;
+    engine.ScheduleCmd(cmd);
+  };
+  schedule_cmd(0, InstrumentCreateCmd{kInstrumentIndex});
+  schedule_cmd(
+      0, InstrumentControlCmd{kInstrumentIndex, BarelyInstrumentControlType_kVoiceCount, 2.0f});
+  schedule_cmd(0, NoteOnCmd{kInstrumentIndex, kHeldPitch});
+  schedule_cmd(0, NoteOnCmd{kInstrumentIndex, 1.0f});
+  schedule_cmd(10, NoteOffCmd{kInstrumentIndex, 1.0f});  // ends within a few frames
+  schedule_cmd(40, NoteOnCmd{kInstrumentIndex, 2.0f});   // should not steal the held voice
+
+  std::array<float, kStereoChannelCount * kFrameCount> samples;
+  processor.Process(samples.data(), kStereoChannelCount, kFrameCount, 0.5 / kSampleRate);
+
+  EXPECT_EQ(engine.voice_pool.ActiveCount(), 2u);
+  bool is_held_voice_on = false;
+  uint32_t voice_index = engine.instrument_params[kInstrumentIndex].first_voice_index;
+  while (voice_index != kInvalidIndex) {
+    const auto& voice = engine.GetVoice(voice_index);
+    is_held_voice_on |= (voice.pitch == kHeldPitch && voice.envelope.IsOn());
+    voice_index = voice.next_voice_index;
+  }
+  EXPECT_TRUE(is_held_voice_on);
+}
+
+TEST(EngineProcessorTest, ProcessWithDifferentBlockSizes) {
+  constexpr int kFrameCount = 300;
+  const auto process = [](int block_frame_count) {
+    const auto size = GetAllocSize<EngineState>(EngineConfig(kSampleRate));
+    const auto data = std::make_unique<std::byte[]>(size);
+    Arena arena(data.get(), size);
+    EngineState engine(arena, EngineConfig(kSampleRate));
+    EngineProcessor processor(engine);
+
+    const auto schedule_cmd = [&](int frame, Cmd cmd) {
+      engine.timestamp = (static_cast<double>(frame) + 0.5) / kSampleRate;
+      engine.ScheduleCmd(cmd);
+    };
+    for (const uint32_t instrument_index : {0u, 1u}) {
+      schedule_cmd(0, InstrumentCreateCmd{instrument_index});
+      for (const auto& [type, value] : {
+               std::pair{BarelyInstrumentControlType_kOscMix, 1.0f},
+               std::pair{BarelyInstrumentControlType_kRelease, 0.05f},
+               std::pair{BarelyInstrumentControlType_kSidechainSend,
+                         (instrument_index == 0) ? 1.0f : -1.0f},
+           }) {
+        schedule_cmd(0, InstrumentControlCmd{instrument_index, type, value});
+      }
+    }
+    schedule_cmd(3, NoteOnCmd{0, 0.0f});
+    schedule_cmd(70, NoteOnCmd{1, 0.5f});
+    schedule_cmd(71, NoteOnCmd{0, 1.0f});
+    schedule_cmd(150, NoteOffCmd{0, 0.0f});
+    schedule_cmd(151, InstrumentControlCmd{1, BarelyInstrumentControlType_kStereoPan, -0.5f});
+    schedule_cmd(190, InstrumentControlCmd{0, BarelyInstrumentControlType_kReverbSend, 2.0f});
+    schedule_cmd(199, NoteOffCmd{0, 1.0f});
+    schedule_cmd(200, NoteOffCmd{1, 0.5f});
+    schedule_cmd(270, NoteOnCmd{0, 0.0f});  // continues the reverb send smoothing
+
+    std::array<float, kStereoChannelCount * kFrameCount> samples;
+    for (int frame = 0; frame < kFrameCount; frame += block_frame_count) {
+      processor.Process(&samples[kStereoChannelCount * frame], kStereoChannelCount,
+                        std::min(block_frame_count, kFrameCount - frame),
+                        (static_cast<double>(frame) + 0.5) / kSampleRate);
+    }
+    return samples;
+  };
+
+  const auto expected_samples = process(1);
+  for (const int block_frame_count : {7, kMaxBlockFrameCount, 100, kFrameCount}) {
+    const auto samples = process(block_frame_count);
+    for (int i = 0; i < kStereoChannelCount * kFrameCount; ++i) {
+      EXPECT_NEAR(samples[i], expected_samples[i], kEpsilon) << block_frame_count << ", " << i;
+    }
   }
 }
 

@@ -82,8 +82,8 @@ struct InstrumentParams {
 
   uint32_t remaining_smoothing_frame_count = 0;  // of the send params
 
-  float output_frame[kStereoChannelCount] = {};  // of all voices
-  bool has_output = false;
+  float output_samples[kStereoChannelCount * kMaxBlockFrameCount] = {};  // of all voices
+  int32_t output_frame_count = 0;  // of the output samples in the current block
 
   bool should_retrigger = false;
 };

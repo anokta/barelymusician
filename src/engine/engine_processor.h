@@ -194,18 +194,17 @@ class EngineProcessor {
         cmd);
   }
 
-  void ProcessFrame(float output_frame[kStereoChannelCount]) noexcept {
+  void ProcessFrame(int32_t frame, float output_frame[kStereoChannelCount]) noexcept {
     float delay_frame[kStereoChannelCount] = {};
     float reverb_frame[kStereoChannelCount] = {};
     float sidechain_frame[kStereoChannelCount] = {};
 
-    instrument_processor_.ProcessAllVoices();
-
-    instrument_processor_.ProcessAllInstruments<true>(delay_frame, reverb_frame, sidechain_frame,
-                                                      output_frame);
+    instrument_processor_.ProcessAllInstruments<true>(frame, delay_frame, reverb_frame,
+                                                      sidechain_frame, output_frame);
     engine_.sidechain.Process(sidechain_frame, engine_.current_params.sidechain_params);
-    instrument_processor_.ProcessAllInstruments<false>(delay_frame, reverb_frame, sidechain_frame,
-                                                       output_frame);
+    instrument_processor_.ProcessAllInstruments<false>(frame, delay_frame, reverb_frame,
+                                                       sidechain_frame, output_frame);
+    instrument_processor_.ApproachAllInstruments(frame);
 
     engine_.delay_filter.Process(delay_frame, reverb_frame, output_frame,
                                  engine_.current_params.delay_params);
@@ -223,13 +222,18 @@ class EngineProcessor {
 
   void ProcessSamples(float* output_samples, int32_t output_channel_count,
                       int32_t output_frame_count) noexcept {
-    for (int32_t frame = 0; frame < output_frame_count; ++frame) {
-      if (output_channel_count > 1) {
-        ProcessFrame(&output_samples[frame * output_channel_count]);
-      } else {  // downmix to mono
-        float stereo_frame[kStereoChannelCount] = {};
-        ProcessFrame(stereo_frame);
-        output_samples[frame] = 0.5f * (stereo_frame[0] + stereo_frame[1]);
+    for (int32_t frame = 0; frame < output_frame_count; frame += kMaxBlockFrameCount) {
+      const int32_t block_frame_count = std::min(output_frame_count - frame, kMaxBlockFrameCount);
+      instrument_processor_.ProcessAllVoices(block_frame_count);
+      for (int32_t block_frame = 0; block_frame < block_frame_count; ++block_frame) {
+        float* output_frame = &output_samples[(frame + block_frame) * output_channel_count];
+        if (output_channel_count > 1) {
+          ProcessFrame(block_frame, output_frame);
+        } else {  // downmix to mono
+          float stereo_frame[kStereoChannelCount] = {};
+          ProcessFrame(block_frame, stereo_frame);
+          output_frame[0] = 0.5f * (stereo_frame[0] + stereo_frame[1]);
+        }
       }
     }
   }

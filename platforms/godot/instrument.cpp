@@ -136,6 +136,16 @@ using ::godot::Variant;
   ADD_PROPERTY(                                                                                    \
       PropertyInfo(Variant::FLOAT, "filter_tone", PropertyHint::PROPERTY_HINT_RANGE, "-1,1,0.01"), \
       "set_filter_tone", "get_filter_tone");                                                       \
+  ADD_GROUP("Chorus", "");                                                                         \
+  ADD_PROPERTY(                                                                                    \
+      PropertyInfo(Variant::FLOAT, "chorus_mix", PropertyHint::PROPERTY_HINT_RANGE, "0,1,0.01"),   \
+      "set_chorus_mix", "get_chorus_mix");                                                         \
+  ADD_PROPERTY(                                                                                    \
+      PropertyInfo(Variant::FLOAT, "chorus_depth", PropertyHint::PROPERTY_HINT_RANGE, "0,1,0.01"), \
+      "set_chorus_depth", "get_chorus_depth");                                                     \
+  ADD_PROPERTY(                                                                                    \
+      PropertyInfo(Variant::FLOAT, "chorus_rate", PropertyHint::PROPERTY_HINT_RANGE, "0,1,0.01"),  \
+      "set_chorus_rate", "get_chorus_rate");                                                       \
   ADD_GROUP("Send Effects", "");                                                                   \
   ADD_PROPERTY(                                                                                    \
       PropertyInfo(Variant::FLOAT, "delay_send", PropertyHint::PROPERTY_HINT_RANGE, "0,1,0.01"),   \

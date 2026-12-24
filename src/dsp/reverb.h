@@ -40,7 +40,7 @@ class Reverb {
     const float sample_rate_scale = sample_rate / kTuningSampleRate;
     for (int channel = 0; channel < kStereoChannelCount; ++channel) {
       for (int i = 0; i < kCombFilterCount; ++i) {
-        const uint32_t frame_count =
+        const int32_t frame_count =
             GetScaledTuning(kCombFilterTunings[i], channel, sample_rate_scale);
         comb_filters_[channel][i].Init(arena, frame_count);
         max_frame_count_ = std::max(max_frame_count_, frame_count);
@@ -65,9 +65,9 @@ class Reverb {
       }
       // No frame can be skipped until the silent frame count reaches its maximum.
       const int32_t run_frame_count =
-          params.freeze ? (frame_count - frame)
-                        : std::clamp(static_cast<int32_t>(max_frame_count_ - silent_frame_count_),
-                                     1, frame_count - frame);
+          params.freeze
+              ? (frame_count - frame)
+              : std::clamp(max_frame_count_ - silent_frame_count_, int32_t{1}, frame_count - frame);
       ProcessFrames(&input_samples[kStereoChannelCount * frame],
                     &output_samples[kStereoChannelCount * frame], run_frame_count, params);
       frame += run_frame_count;
@@ -140,17 +140,17 @@ class Reverb {
 
   static constexpr float kSilenceThreshold = 1e-5f;  // -100 decibels
 
-  [[nodiscard]] static uint32_t GetScaledTuning(int base_tuning, int channel,
-                                                float sample_rate_scale) noexcept {
+  [[nodiscard]] static int32_t GetScaledTuning(int base_tuning, int channel,
+                                               float sample_rate_scale) noexcept {
     return std::max(
-        static_cast<uint32_t>(static_cast<float>((base_tuning + channel * kStereoSpread)) *
-                              sample_rate_scale),
-        1u);
+        static_cast<int32_t>(static_cast<float>((base_tuning + channel * kStereoSpread)) *
+                             sample_rate_scale),
+        int32_t{1});
   }
 
   class CombFilter {
    public:
-    void Init(Arena& arena, uint32_t frame_count) noexcept {
+    void Init(Arena& arena, int32_t frame_count) noexcept {
       delay_samples_ = arena.AllocArray<float>(frame_count);
       frame_count_ = frame_count;
     }
@@ -159,7 +159,7 @@ class Reverb {
     void Process(const float* input_samples, float* output_samples, float* peaks,
                  int32_t frame_count, float feedback, float damping_ratio) noexcept {
       float damped_sample = damped_sample_;
-      uint32_t write_frame = write_frame_;
+      int32_t write_frame = write_frame_;
       for (int32_t frame = 0; frame < frame_count; ++frame) {
         const float output_sample = delay_samples_[write_frame];
         damped_sample = std::lerp(output_sample, damped_sample, damping_ratio);
@@ -177,20 +177,20 @@ class Reverb {
    private:
     float* delay_samples_ = nullptr;
     float damped_sample_ = 0.0f;
-    uint32_t write_frame_ = 0;
-    uint32_t frame_count_ = 1;
+    int32_t write_frame_ = 0;
+    int32_t frame_count_ = 1;
   };
 
   class AllPassFilter {
    public:
-    void Init(Arena& arena, uint32_t frame_count) noexcept {
+    void Init(Arena& arena, int32_t frame_count) noexcept {
       delay_samples_ = arena.AllocArray<float>(frame_count);
       frame_count_ = frame_count;
     }
 
     // Processes the samples in place.
     void Process(float* samples, int32_t frame_count) noexcept {
-      uint32_t write_frame = write_frame_;
+      int32_t write_frame = write_frame_;
       for (int32_t frame = 0; frame < frame_count; ++frame) {
         const float delayed_sample = delay_samples_[write_frame];
         delay_samples_[write_frame] = samples[frame] + delayed_sample * kAllPassFeedback;
@@ -204,16 +204,16 @@ class Reverb {
 
    private:
     float* delay_samples_ = nullptr;
-    uint32_t write_frame_ = 0;
-    uint32_t frame_count_ = 1;
+    int32_t write_frame_ = 0;
+    int32_t frame_count_ = 1;
   };
 
   std::array<std::array<CombFilter, kCombFilterCount>, kStereoChannelCount> comb_filters_ = {};
   std::array<std::array<AllPassFilter, kAllPassFilterCount>, kStereoChannelCount>
       all_pass_filters_ = {};
 
-  uint32_t max_frame_count_ = 0;
-  uint32_t silent_frame_count_ = 0;
+  int32_t max_frame_count_ = 0;
+  int32_t silent_frame_count_ = 0;
 };
 
 }  // namespace barely

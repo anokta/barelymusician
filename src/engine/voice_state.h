@@ -39,9 +39,9 @@ struct VoiceState {
   uint32_t prev_voice_index = kInvalidIndex;
   uint32_t next_voice_index = kInvalidIndex;
 
-  uint32_t remaining_smoothing_frame_count = 0;
-
   uint32_t timestamp = 0;  // incremented in each voice start for round-robin voice stealing.
+
+  int32_t remaining_smoothing_frame_count = 0;
 
   bool stop_on_slice_end = false;
 

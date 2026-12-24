@@ -394,6 +394,12 @@ namespace Barely {
         [InspectorName("Filter Resonance")] FILTER_RESONANCE,
         // Filter tone.
         [InspectorName("Filter Tone")] FILTER_TONE,
+        // Chorus mix.
+        [InspectorName("Chorus Mix")] CHORUS_MIX,
+        // Chorus depth.
+        [InspectorName("Chorus Depth")] CHORUS_DEPTH,
+        // Chorus rate.
+        [InspectorName("Chorus Rate")] CHORUS_RATE,
         // Delay send.
         [InspectorName("Delay Send")] DELAY_SEND,
         // Reverb send.

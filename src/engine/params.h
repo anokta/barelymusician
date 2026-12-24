@@ -9,6 +9,7 @@
 #include "core/constants.h"
 #include "core/control.h"
 #include "dsp/bit_crusher.h"
+#include "dsp/chorus.h"
 #include "dsp/compressor.h"
 #include "dsp/delay_filter.h"
 #include "dsp/envelope.h"
@@ -66,6 +67,9 @@ struct InstrumentParams {
   VoiceParams voice_params = {};
   Envelope::Adr adr = {};
 
+  ChorusParams current_chorus_params = {};
+  ChorusParams target_chorus_params = {};
+
   SendParams current_send_params = {};
   SendParams target_send_params = {};
 
@@ -80,10 +84,11 @@ struct InstrumentParams {
 
   uint32_t voice_count = 8;
 
-  uint32_t remaining_smoothing_frame_count = 0;  // of the send params
-
   float output_samples[kStereoChannelCount * kMaxBlockFrameCount] = {};  // of all voices
   int32_t output_frame_count = 0;  // of the output samples in the current block
+
+  int32_t remaining_smoothing_frame_count = 0;
+  int32_t remaining_tail_frame_count = 0;  // of the output after the current block
 
   bool should_retrigger = false;
 };

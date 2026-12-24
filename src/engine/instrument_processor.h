@@ -67,8 +67,11 @@ class InstrumentProcessor {
       auto& params = engine_.instrument_params[engine_.output_instrument_indices[i]];
       if (frame < params.output_frame_count && params.remaining_smoothing_frame_count > 0) {
         if (--params.remaining_smoothing_frame_count == 0) {
+          params.current_chorus_params = params.target_chorus_params;
           params.current_send_params = params.target_send_params;
         } else {
+          params.current_chorus_params.Approach(params.target_chorus_params,
+                                                engine_.smoothing_coeff);
           params.current_send_params.Approach(params.target_send_params, engine_.smoothing_coeff);
         }
       }
@@ -81,26 +84,41 @@ class InstrumentProcessor {
                              float sidechain_frame[kStereoChannelCount],
                              float output_frame[kStereoChannelCount]) noexcept {
     for (uint32_t i = 0; i < engine_.output_instrument_count; ++i) {
-      auto& params = engine_.instrument_params[engine_.output_instrument_indices[i]];
+      const uint32_t instrument_index = engine_.output_instrument_indices[i];
+      auto& params = engine_.instrument_params[instrument_index];
       if (frame < params.output_frame_count &&
           (params.current_send_params.sidechain_send > 0.0f) == kIsSidechainSend) {
-        ProcessInstrument<kIsSidechainSend>(
-            params.current_send_params, &params.output_samples[kStereoChannelCount * frame],
-            delay_frame, reverb_frame, sidechain_frame, output_frame);
+        float* instrument_frame = &params.output_samples[kStereoChannelCount * frame];
+        if (params.current_chorus_params.mix > 0.0f) {
+          engine_.instrument_choruses[instrument_index].Process(instrument_frame,
+                                                                params.current_chorus_params);
+        }
+        ProcessInstrument<kIsSidechainSend>(params.current_send_params, instrument_frame,
+                                            delay_frame, reverb_frame, sidechain_frame,
+                                            output_frame);
       }
     }
   }
 
   void ProcessAllVoices(int32_t frame_count) noexcept {
+    // Keep the instruments with remaining tails, which have output without any voices.
+    uint32_t output_instrument_count = 0;
     for (uint32_t i = 0; i < engine_.output_instrument_count; ++i) {
-      engine_.instrument_params[engine_.output_instrument_indices[i]].output_frame_count = 0;
+      const uint32_t instrument_index = engine_.output_instrument_indices[i];
+      auto& params = engine_.instrument_params[instrument_index];
+      params.output_frame_count = 0;
+      if (params.remaining_tail_frame_count > 0) {
+        std::fill_n(params.output_samples, kStereoChannelCount * frame_count, 0.0f);
+        engine_.output_instrument_indices[output_instrument_count++] = instrument_index;
+      }
     }
-    engine_.output_instrument_count = 0;
+    engine_.output_instrument_count = output_instrument_count;
+
     for (uint32_t i = 0; i < engine_.voice_pool.ActiveCount();) {
       const uint32_t voice_index = engine_.voice_pool.GetActive(i);
       VoiceState& voice = engine_.GetVoice(voice_index);
       auto& params = engine_.instrument_params[voice.instrument_index];
-      if (params.output_frame_count == 0) {
+      if (params.output_frame_count == 0 && params.remaining_tail_frame_count == 0) {
         std::fill_n(params.output_samples, kStereoChannelCount * frame_count, 0.0f);
         engine_.output_instrument_indices[engine_.output_instrument_count++] =
             voice.instrument_index;
@@ -113,6 +131,21 @@ class InstrumentProcessor {
         ReleaseVoice(voice, params);
         engine_.voice_pool.Release(voice_index);
       }
+    }
+
+    // Extend the output by the tail of the chorus, which outlasts the voices by its delay.
+    for (uint32_t i = 0; i < engine_.output_instrument_count; ++i) {
+      const uint32_t instrument_index = engine_.output_instrument_indices[i];
+      auto& params = engine_.instrument_params[instrument_index];
+      const bool has_chorus =
+          params.current_chorus_params.mix > 0.0f || params.target_chorus_params.mix > 0.0f;
+      const int32_t end_frame =
+          (params.output_frame_count > 0)
+              ? (params.output_frame_count +
+                 (has_chorus ? engine_.instrument_choruses[instrument_index].frame_count() : 0))
+              : params.remaining_tail_frame_count;
+      params.output_frame_count = std::min(end_frame, frame_count);
+      params.remaining_tail_frame_count = end_frame - params.output_frame_count;
     }
   }
 

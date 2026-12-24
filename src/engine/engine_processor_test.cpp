@@ -184,6 +184,58 @@ TEST(EngineProcessorTest, PlayNoteAfterVoiceEnds) {
   EXPECT_TRUE(is_held_voice_on);
 }
 
+TEST(EngineProcessorTest, PlayNoteWithChorus) {
+  constexpr int kFrameCount = 60;
+  constexpr int kChorusDelayFrameCount = 6;  // without depth
+  const auto process = [](float chorus_mix, uint32_t* output_instrument_count) {
+    const auto size = GetAllocSize<EngineState>(EngineConfig(kSampleRate));
+    const auto data = std::make_unique<std::byte[]>(size);
+    Arena arena(data.get(), size);
+    EngineState engine(arena, EngineConfig(kSampleRate));
+    EngineProcessor processor(engine);
+
+    const auto schedule_cmd = [&](int frame, Cmd cmd) {
+      engine.timestamp = (static_cast<double>(frame) + 0.5) / kSampleRate;
+      engine.ScheduleCmd(cmd);
+    };
+    schedule_cmd(0, InstrumentCreateCmd{kInstrumentIndex});
+    for (const auto& [type, value] : {
+             std::pair{BarelyInstrumentControlType_kOscMix, 1.0f},
+             std::pair{BarelyInstrumentControlType_kChorusMix, chorus_mix},
+             std::pair{BarelyInstrumentControlType_kChorusDepth, 0.0f},
+         }) {
+      schedule_cmd(0, InstrumentControlCmd{kInstrumentIndex, type, value});
+    }
+    schedule_cmd(0, NoteOnCmd{kInstrumentIndex, 0.0f});
+    schedule_cmd(20, NoteOffCmd{kInstrumentIndex, 0.0f});
+
+    std::array<float, kStereoChannelCount * kFrameCount> samples;
+    processor.Process(samples.data(), kStereoChannelCount, kFrameCount, 0.5 / kSampleRate);
+
+    // Process past the tail of the chorus.
+    std::array<float, kStereoChannelCount> next_frame;
+    processor.Process(next_frame.data(), kStereoChannelCount, 1,
+                      (static_cast<double>(kFrameCount) + 0.5) / kSampleRate);
+    *output_instrument_count = engine.output_instrument_count;
+    return samples;
+  };
+
+  uint32_t output_instrument_count = 0;
+  const auto dry_samples = process(0.0f, &output_instrument_count);
+  const auto wet_samples = process(1.0f, &output_instrument_count);
+  EXPECT_EQ(output_instrument_count, 0u);
+
+  for (int frame = 0; frame < kFrameCount; ++frame) {
+    for (int channel = 0; channel < kStereoChannelCount; ++channel) {
+      const float expected_sample =
+          (frame >= kChorusDelayFrameCount)
+              ? dry_samples[kStereoChannelCount * (frame - kChorusDelayFrameCount) + channel]
+              : 0.0f;
+      EXPECT_FLOAT_EQ(wet_samples[kStereoChannelCount * frame + channel], expected_sample) << frame;
+    }
+  }
+}
+
 TEST(EngineProcessorTest, ProcessWithDifferentBlockSizes) {
   constexpr int kFrameCount = 300;
   const auto process = [](int block_frame_count) {
@@ -211,7 +263,15 @@ TEST(EngineProcessorTest, ProcessWithDifferentBlockSizes) {
     schedule_cmd(3, NoteOnCmd{0, 0.0f});
     schedule_cmd(70, NoteOnCmd{1, 0.5f});
     schedule_cmd(71, NoteOnCmd{0, 1.0f});
+    for (const auto& [type, value] : {
+             std::pair{BarelyInstrumentControlType_kChorusMix, 0.5f},
+             std::pair{BarelyInstrumentControlType_kChorusDepth, 1.0f},
+             std::pair{BarelyInstrumentControlType_kChorusRate, 0.75f},
+         }) {
+      schedule_cmd(0, InstrumentControlCmd{1, type, value});
+    }
     schedule_cmd(150, NoteOffCmd{0, 0.0f});
+    schedule_cmd(160, InstrumentControlCmd{1, BarelyInstrumentControlType_kChorusMix, 0.2f});
     schedule_cmd(151, InstrumentControlCmd{1, BarelyInstrumentControlType_kStereoPan, -0.5f});
     schedule_cmd(190, InstrumentControlCmd{0, BarelyInstrumentControlType_kReverbSend, 2.0f});
     schedule_cmd(199, NoteOffCmd{0, 1.0f});

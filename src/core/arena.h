@@ -40,12 +40,14 @@ class Arena {
     return static_cast<T*>(Alloc(sizeof(T), alignof(T)));
   }
 
-  template <typename T>
-  T* AllocArray(size_t count) noexcept {
+  template <typename T, typename... Args>
+  T* AllocArray(size_t count, Args&&... args) noexcept {
     T* array = static_cast<T*>(Alloc(sizeof(T) * count, alignof(T)));
-    if (array != nullptr) {
-      for (size_t i = 0; i < count; ++i) {
-        ::new (&array[i]) T();
+    for (size_t i = 0; i < count; ++i) {
+      if (array != nullptr) {
+        ::new (&array[i]) T(args...);
+      } else if constexpr (sizeof...(Args) > 0) {
+        static_cast<void>(T(args...));  // count the memory that each item allocates
       }
     }
     return array;

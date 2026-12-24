@@ -101,6 +101,20 @@ void InstrumentProcessor::SetControl(uint32_t instrument_index, BarelyInstrument
     case BarelyInstrumentControlType_kFilterTone:
       params.voice_params.filter_params.SetTone(value);
       break;
+    case BarelyInstrumentControlType_kChorusMix:
+      if (params.current_chorus_params.mix == 0.0f && params.target_chorus_params.mix == 0.0f &&
+          value > 0.0f) {  // clear the delay lines
+        engine_.instrument_choruses[instrument_index].Reset();
+      }
+      params.target_chorus_params.mix = value;
+      break;
+    case BarelyInstrumentControlType_kChorusDepth:
+      params.target_chorus_params.depth = value;
+      break;
+    case BarelyInstrumentControlType_kChorusRate: {
+      static constexpr float kChorusRateOctaveRange = 8.0f;  // from 1/16 to 16 hertz
+      params.target_chorus_params.rate = std::pow(2.0f, kChorusRateOctaveRange * (value - 0.5f));
+    } break;
     case BarelyInstrumentControlType_kRetrigger:
       params.should_retrigger = static_cast<bool>(value);
       break;
@@ -130,8 +144,10 @@ void InstrumentProcessor::SetControl(uint32_t instrument_index, BarelyInstrument
       assert(!"Invalid control type");
       return;
   }
-  if (params.first_voice_index == kInvalidIndex) {
-    params.current_send_params = params.target_send_params;  // skip smoothing if there is no output
+  if (params.first_voice_index == kInvalidIndex && params.remaining_tail_frame_count == 0) {
+    // Skip smoothing if there is no output.
+    params.current_chorus_params = params.target_chorus_params;
+    params.current_send_params = params.target_send_params;
   } else {
     params.remaining_smoothing_frame_count = engine_.smoothing_frame_count;
   }

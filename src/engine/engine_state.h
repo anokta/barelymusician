@@ -16,6 +16,7 @@
 #include "core/pool.h"
 #include "core/rng.h"
 #include "core/time.h"
+#include "dsp/chorus.h"
 #include "dsp/compressor.h"
 #include "dsp/delay_filter.h"
 #include "dsp/osc_wavetable.h"
@@ -41,7 +42,7 @@ struct InstrumentState {
 
 struct EngineState {
   EngineState(Arena& arena, const BarelyEngineConfig& config) noexcept
-      : delay_filter(arena, static_cast<uint32_t>(std::ceil(
+      : delay_filter(arena, static_cast<int32_t>(std::ceil(
                                 static_cast<float>(config.sample_rate) *
                                 kEngineControls[BarelyEngineControlType_kDelayTime].max_value))),
         reverb(arena, static_cast<float>(config.sample_rate)),
@@ -61,6 +62,9 @@ struct EngineState {
         task_generations(arena.AllocArray<uint32_t>(config.max_task_count)),
 
         instrument_params(arena.AllocArray<InstrumentParams>(config.max_instrument_count)),
+        instrument_choruses(arena.AllocArray<Chorus>(config.max_instrument_count, arena,
+                                                     static_cast<float>(config.sample_rate))),
+
         queued_sample_data_counts(
             arena.AllocArray<std::atomic<int32_t>>(config.max_instrument_count)),
 
@@ -69,7 +73,7 @@ struct EngineState {
         sample_rate(static_cast<float>(config.sample_rate)),
         smoothing_coeff(GetCoefficient(sample_rate, kSmoothingSeconds)),
         smoothing_frame_count(
-            static_cast<uint32_t>(std::ceil(sample_rate * kSmoothingSecondsToProcess))),
+            static_cast<int32_t>(std::ceil(sample_rate * kSmoothingSecondsToProcess))),
 
         id_index_bit_count(std::bit_width(std::bit_ceil(static_cast<uint32_t>(std::max(
             {config.max_instrument_count, config.max_performer_count, config.max_task_count}))))),
@@ -110,6 +114,7 @@ struct EngineState {
   uint32_t* task_generations = nullptr;
 
   InstrumentParams* instrument_params = nullptr;
+  Chorus* instrument_choruses = nullptr;
 
   std::atomic<int32_t>* queued_sample_data_counts = nullptr;  // queued commands per instrument
 
@@ -119,8 +124,8 @@ struct EngineState {
   float sample_rate = 0.0f;  // hertz
   float smoothing_coeff = 0.0f;
 
-  uint32_t smoothing_frame_count = 0;
-  uint32_t remaining_smoothing_frame_count = 0;
+  int32_t smoothing_frame_count = 0;
+  int32_t remaining_smoothing_frame_count = 0;
 
   uint32_t id_index_bit_count = 0;
   uint32_t id_index_mask = 0;

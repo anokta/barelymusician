@@ -181,6 +181,7 @@ The control properties use normalized values unless their names or Inspector ran
 - Bit Crusher: `CrushDepth`, `CrushRate`.
 - Distortion: `DistortionMix`, `DistortionDrive`.
 - Filter: `FilterCutoff`, `FilterResonance`, `FilterTone`.
+- Chorus: `ChorusMix`, `ChorusDepth`, `ChorusRate`.
 - Send Effects: `DelaySend`, `ReverbSend`, `SidechainSend`.
 - Polyphony: `Retrigger`, `VoiceCount`.
 

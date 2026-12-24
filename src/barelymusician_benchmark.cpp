@@ -210,6 +210,30 @@ BENCHMARK(BM_BarelyInstrument_PlayMultipleNotesWithOsc<8, 1.0f>);
 BENCHMARK(BM_BarelyInstrument_PlayMultipleNotesWithOsc<16, 0.0f>);
 BENCHMARK(BM_BarelyInstrument_PlayMultipleNotesWithOsc<16, 1.0f>);
 
+template <int kVoiceCount>
+void BM_BarelyInstrument_PlayMultipleNotesWithChorus(State& state) {
+  Engine engine(kSampleRate);
+
+  Instrument instrument = engine.CreateInstrument();
+  instrument.SetControl(InstrumentControlType::kOscMode, OscMode::kCrossfade);
+  instrument.SetControl(InstrumentControlType::kOscMix, 1.0f);
+  instrument.SetControl(InstrumentControlType::kFilterCutoff, 0.5f);
+  instrument.SetControl(InstrumentControlType::kChorusMix, 0.5f);
+  instrument.SetControl(InstrumentControlType::kVoiceCount, kVoiceCount);
+  for (int i = 0; i < kVoiceCount; ++i) {
+    instrument.SetNoteOn(static_cast<float>(i));
+  }
+
+  std::array<float, kChannelCount * kFrameCount> output_samples;
+  engine.Process(output_samples.data(), kChannelCount, kFrameCount, 0.0);  // start voices
+
+  for (const auto _ : state) {  // NOLINT(clang-analyzer-deadcode.DeadStores)
+    engine.Process(output_samples.data(), kChannelCount, kFrameCount, 0.0);
+  }
+}
+BENCHMARK(BM_BarelyInstrument_PlayMultipleNotesWithChorus<1>);
+BENCHMARK(BM_BarelyInstrument_PlayMultipleNotesWithChorus<16>);
+
 void BM_BarelyInstrument_SetMultipleControls(State& state) {
   Engine engine(kSampleRate);
 

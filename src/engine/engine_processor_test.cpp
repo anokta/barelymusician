@@ -159,7 +159,7 @@ TEST(EngineProcessorTest, PlayNoteAfterVoiceEnds) {
   EngineProcessor processor(engine);
 
   const auto schedule_cmd = [&](int frame, Cmd cmd) {
-    engine.timestamp = (static_cast<double>(frame) + 0.5) / kSampleRate;
+    engine.timestamp = static_cast<double>(frame) / kSampleRate;
     engine.ScheduleCmd(cmd);
   };
   schedule_cmd(0, InstrumentCreateCmd{kInstrumentIndex});
@@ -171,7 +171,7 @@ TEST(EngineProcessorTest, PlayNoteAfterVoiceEnds) {
   schedule_cmd(40, NoteOnCmd{kInstrumentIndex, 2.0f});   // should not steal the held voice
 
   std::array<float, kStereoChannelCount * kFrameCount> samples;
-  processor.Process(samples.data(), kStereoChannelCount, kFrameCount, 0.5 / kSampleRate);
+  processor.Process(samples.data(), kStereoChannelCount, kFrameCount, 0.0);
 
   EXPECT_EQ(engine.voice_pool.ActiveCount(), 2u);
   bool is_held_voice_on = false;
@@ -195,7 +195,7 @@ TEST(EngineProcessorTest, PlayNoteWithChorus) {
     EngineProcessor processor(engine);
 
     const auto schedule_cmd = [&](int frame, Cmd cmd) {
-      engine.timestamp = (static_cast<double>(frame) + 0.5) / kSampleRate;
+      engine.timestamp = static_cast<double>(frame) / kSampleRate;
       engine.ScheduleCmd(cmd);
     };
     schedule_cmd(0, InstrumentCreateCmd{kInstrumentIndex});
@@ -210,12 +210,12 @@ TEST(EngineProcessorTest, PlayNoteWithChorus) {
     schedule_cmd(20, NoteOffCmd{kInstrumentIndex, 0.0f});
 
     std::array<float, kStereoChannelCount * kFrameCount> samples;
-    processor.Process(samples.data(), kStereoChannelCount, kFrameCount, 0.5 / kSampleRate);
+    processor.Process(samples.data(), kStereoChannelCount, kFrameCount, 0.0);
 
     // Process past the tail of the chorus.
     std::array<float, kStereoChannelCount> next_frame;
     processor.Process(next_frame.data(), kStereoChannelCount, 1,
-                      (static_cast<double>(kFrameCount) + 0.5) / kSampleRate);
+                      static_cast<double>(kFrameCount) / kSampleRate);
     *output_instrument_count = engine.output_instrument_count;
     return samples;
   };
@@ -246,7 +246,7 @@ TEST(EngineProcessorTest, ProcessWithDifferentBlockSizes) {
     EngineProcessor processor(engine);
 
     const auto schedule_cmd = [&](int frame, Cmd cmd) {
-      engine.timestamp = (static_cast<double>(frame) + 0.5) / kSampleRate;
+      engine.timestamp = static_cast<double>(frame) / kSampleRate;
       engine.ScheduleCmd(cmd);
     };
     for (const uint32_t instrument_index : {0u, 1u}) {
@@ -282,7 +282,7 @@ TEST(EngineProcessorTest, ProcessWithDifferentBlockSizes) {
     for (int frame = 0; frame < kFrameCount; frame += block_frame_count) {
       processor.Process(&samples[kStereoChannelCount * frame], kStereoChannelCount,
                         std::min(block_frame_count, kFrameCount - frame),
-                        (static_cast<double>(frame) + 0.5) / kSampleRate);
+                        static_cast<double>(frame) / kSampleRate);
     }
     return samples;
   };

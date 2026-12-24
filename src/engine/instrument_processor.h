@@ -238,7 +238,7 @@ class InstrumentProcessor {
     if (instrument_params.osc_mode == BarelyOscMode_kMf) {
       osc_increment += slice_sample * osc_increment;
     }
-    osc_increment = std::min(osc_increment, 0.5f);
+    osc_increment = std::clamp(osc_increment, 0.0f, 0.5f);
 
     float osc_output = 0.0f;
     if (voice.params.osc_mix > 0.0f) {
@@ -265,7 +265,7 @@ class InstrumentProcessor {
     float slice_increment = voice.params.slice_increment;
     if (slice_increment > 0.0f) {
       if (instrument_params.osc_mode == BarelyOscMode_kFm) {
-        slice_increment += osc_output * slice_increment;
+        slice_increment = std::max(slice_increment + osc_output * slice_increment, 0.0f);
       }
       voice.slice_position.Advance(slice_increment);
       if (is_slice_looping && slice != nullptr &&

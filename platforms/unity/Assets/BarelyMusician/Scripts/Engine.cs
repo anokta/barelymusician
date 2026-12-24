@@ -506,7 +506,7 @@ namespace Barely {
           }
         }
         BarelyInstrument_SetSampleData(_handle, instrumentId, slices, instrumentSlices.Count);
-        if (_slices != null) {
+        if (slices != null) {
           _slices[instrumentId] = new List<float[]>();
           for (int i = 0; i < slices.Length; ++i) {
             _slices[instrumentId].Add(slices[i].samples);

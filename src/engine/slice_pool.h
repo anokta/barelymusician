@@ -5,6 +5,7 @@
 
 #include <array>
 #include <cassert>
+#include <cmath>
 #include <cstdint>
 
 #include "core/arena.h"
@@ -84,42 +85,27 @@ class SlicePool {
       return kInvalidIndex;
     }
 
+    // Select the slices with the closest root pitch.
     static constexpr uint32_t kMaxSelectedCount = 16;
     std::array<uint32_t, kMaxSelectedCount> selected_slices;
     uint32_t selected_slice_count = 0;
+    float selected_root_pitch = 0.0f;
 
-    uint32_t slice_index = first_slice_index;
-    while (slice_index != kInvalidIndex) {
-      if (selected_slice_count == 0 ||
-          slices_[slice_index].root_pitch ==
-              slices_[selected_slices[selected_slice_count - 1]].root_pitch) {
-        if (selected_slice_count < kMaxSelectedCount) {
-          selected_slices[selected_slice_count++] = slice_index;
-        }
-      } else {
-        const SliceState& slice = slices_[slice_index];
-        const float previous_root_pitch = slices_[selected_slices[0]].root_pitch;
-        if (pitch <= slice.root_pitch) {
-          if (pitch - previous_root_pitch > slice.root_pitch - pitch) {
-            selected_slice_count = 0;
-            while (slice_index != kInvalidIndex &&
-                   slices_[slice_index].root_pitch == slice.root_pitch) {
-              if (selected_slice_count < kMaxSelectedCount) {
-                selected_slices[selected_slice_count++] = slice_index;
-              }
-              slice_index = slices_[slice_index].next_slice_index;
-            }
-          }
-          return selected_slices[(selected_slice_count == 1) ? 0
-                                                             : rng.Generate(selected_slice_count)];
-        }
+    for (uint32_t slice_index = first_slice_index; slice_index != kInvalidIndex;
+         slice_index = slices_[slice_index].next_slice_index) {
+      const float root_pitch = slices_[slice_index].root_pitch;
+      const float distance = std::abs(root_pitch - pitch);
+      const float selected_distance = std::abs(selected_root_pitch - pitch);
+      if (selected_slice_count == 0 || distance < selected_distance ||
+          (distance == selected_distance && root_pitch < selected_root_pitch)) {
         selected_slices[0] = slice_index;
         selected_slice_count = 1;
+        selected_root_pitch = root_pitch;
+      } else if (root_pitch == selected_root_pitch && selected_slice_count < kMaxSelectedCount) {
+        selected_slices[selected_slice_count++] = slice_index;
       }
-      slice_index = slices_[slice_index].next_slice_index;
     }
 
-    assert(selected_slice_count > 0);
     return selected_slices[(selected_slice_count == 1) ? 0 : rng.Generate(selected_slice_count)];
   }
 

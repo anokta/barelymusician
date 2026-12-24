@@ -130,6 +130,9 @@ Steinberg::tresult PLUGIN_API Processor::setupProcessing(Steinberg::Vst::Process
       BARELY_INSTRUMENT_CONTROL_TYPES(InstrumentControlType, BARELY_FETCH_DEFAULT)
 #undef BARELY_FETCH_DEFAULT
   };
+  // Without slices, the oscillator is the only sound source.
+  controls_[BarelyInstrumentControlType_kOscMix] = 1.0f;
+  instrument_.SetControl(InstrumentControlType::kOscMix, 1.0f);
   output_samples_.resize(setup.maxSamplesPerBlock * kStereoChannelCount);
   return Steinberg::kResultTrue;
 }

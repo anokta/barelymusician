@@ -211,7 +211,7 @@ export const ENGINE_CONTROLS = Object.freeze({
   [EngineControlType.SIDECHAIN_MIX]: {
     name: 'Sidechain Mix',
     valueType: 'float',
-    defaultValue: 0.0,
+    defaultValue: 1.0,
     minValue: 0.0,
     maxValue: 1.0,
   },
@@ -447,7 +447,7 @@ export const INSTRUMENT_CONTROLS = Object.freeze({
     valueType: 'int',
     defaultValue: 8,
     minValue: 1,
-    maxValue: 20,
+    maxValue: 16,
   },
 });
 

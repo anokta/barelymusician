@@ -193,12 +193,13 @@ class Processor extends AudioWorkletProcessor {
         if (!instrumentId) return;
         this._module._BarelyInstrument_SetNoteOn(this._engine, instrumentId, command.pitch);
         if (command.gain != 1.0) {
-          this._module._BarelyInstrument_SetControl(
-              this._engine, instrumentId, NoteControlType.GAIN, command.gain);
+          this._module._BarelyInstrument_SetNoteControl(
+              this._engine, instrumentId, command.pitch, NoteControlType.GAIN, command.gain);
         }
         if (command.pitchShift != 0.0) {
-          this._module._BarelyInstrument_SetControl(
-              this._engine, instrumentId, NoteControlType.PITCH_SHIFT, command.pitchShift);
+          this._module._BarelyInstrument_SetNoteControl(
+              this._engine, instrumentId, command.pitch, NoteControlType.PITCH_SHIFT,
+              command.pitchShift);
         }
         this._pendingEventCallbacks.push({
           type: EventCallbackType.INSTRUMENT_ON_NOTE_ON,

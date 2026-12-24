@@ -2,6 +2,7 @@
 #define BARELYMUSICIAN_ENGINE_VOICE_STATE_H_
 
 #include <array>
+#include <cmath>
 #include <cstdint>
 
 #include "core/constants.h"
@@ -11,6 +12,7 @@
 #include "dsp/sample_generators.h"
 #include "dsp/tone_filter.h"
 #include "engine/params.h"
+#include "engine/slice_state.h"
 
 namespace barely {
 

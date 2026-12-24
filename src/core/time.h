@@ -13,7 +13,8 @@ namespace barely {
 }
 
 [[nodiscard]] constexpr int64_t SecondsToFrames(float sample_rate, double seconds) noexcept {
-  return static_cast<int64_t>(seconds * static_cast<double>(sample_rate));
+  const double frames = seconds * static_cast<double>(sample_rate);
+  return static_cast<int64_t>(frames + ((frames >= 0.0) ? 0.5 : -0.5));
 }
 
 [[nodiscard]] constexpr double Quantize(double position, int32_t subdivision,

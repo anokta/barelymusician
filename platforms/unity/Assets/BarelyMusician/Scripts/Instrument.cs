@@ -68,6 +68,7 @@ namespace Barely {
               for (int channel = 0; channel < _sample.channels; ++channel) {
                 _data[frame] += sampleData[frame * _sample.channels + channel];
               }
+              _data[frame] /= _sample.channels;
             }
           }
           return _data;

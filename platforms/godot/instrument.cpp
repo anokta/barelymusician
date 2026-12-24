@@ -34,6 +34,27 @@ using ::godot::StringName;
 using ::godot::TypedArray;
 using ::godot::Variant;
 
+namespace {
+
+// Reads interleaved samples into mono samples.
+template <typename SampleType>
+void ReadSamples(const uint8_t* bytes, int byte_count, int channel_count, float max_sample,
+                 std::vector<float>& samples) {
+  const auto* pcm_samples = reinterpret_cast<const SampleType*>(bytes);
+  const int frame_count = byte_count / (channel_count * static_cast<int>(sizeof(SampleType)));
+  const float scale = 1.0f / (static_cast<float>(channel_count) * max_sample);
+  samples.resize(frame_count);
+  for (int frame = 0; frame < frame_count; ++frame) {
+    float sample = 0.0f;
+    for (int channel = 0; channel < channel_count; ++channel) {
+      sample += static_cast<float>(pcm_samples[frame * channel_count + channel]);
+    }
+    samples[frame] = scale * sample;
+  }
+}
+
+}  // namespace
+
 #define BARELY_BIND_GODOT_ENUM_VALUE(EnumType, Name, Value)                \
   ClassDB::bind_integer_constant(get_class_static(), StringName(), #Value, \
                                  Barely##EnumType##_k##Name);
@@ -205,20 +226,11 @@ void BarelyInstrumentState::on_slice_changed() {
     const int32_t sample_rate = stream->get_mix_rate();
 
     auto& samples = slice_buffers_[i];
+    const int channel_count = stream->is_stereo() ? 2 : 1;
     if (format == AudioStreamWAV::FORMAT_16_BITS) {
-      const int16_t* pcm_bytes = reinterpret_cast<const int16_t*>(bytes);
-      const int count = byte_count / sizeof(int16_t);
-      samples.resize(count);
-      for (int i = 0; i < count; ++i) {
-        static constexpr float kMaxSample = 32768.0f;
-        samples[i] = pcm_bytes[i] / kMaxSample;
-      }
+      ReadSamples<int16_t>(bytes, byte_count, channel_count, 32768.0f, samples);
     } else if (format == AudioStreamWAV::FORMAT_8_BITS) {
-      samples.resize(byte_count);
-      for (int i = 0; i < byte_count; ++i) {
-        static constexpr float kMaxSample = 128.0f;
-        samples[i] = (bytes[i] - 128) / kMaxSample;
-      }
+      ReadSamples<int8_t>(bytes, byte_count, channel_count, 128.0f, samples);  // signed
     } else if (format == AudioStreamWAV::FORMAT_QOA) {
       Ref<AudioStreamPlayback> playback = stream->instantiate_playback();
       if (!playback.is_valid()) {
@@ -235,8 +247,8 @@ void BarelyInstrumentState::on_slice_changed() {
         if (frames.size() == 0) {
           break;
         }
-        for (int i = 0; i < static_cast<int>(frames.size()); ++i) {
-          const auto& frame = frames.ptr()[i];
+        for (int frame_index = 0; frame_index < static_cast<int>(frames.size()); ++frame_index) {
+          const auto& frame = frames.ptr()[frame_index];
           samples.push_back(0.5f * (frame.x + frame.y));
         }
       }

@@ -1,12 +1,12 @@
 import Module from './barelymusician.js';
-import {CommandType, EventCallbackType, MessageType} from './command.js'
+import {CommandType, EventCallbackType, MessageType} from './command.js';
 import {INSTRUMENT_CONTROLS, NoteControlType} from './control.js';
 
 const RENDER_QUANTUM_SIZE = 128;
 const STEREO_CHANNEL_COUNT = 2;
 
 const ENGINE_CONFIG_SIZE = 24;  // sizeof(BarelyEngineConfig)
-const SLICE_SIZE = 24;          // sizeof(BarelySlice)
+const SLICE_SIZE = 16;          // sizeof(BarelySlice)
 
 class Processor extends AudioWorkletProcessor {
   constructor() {
@@ -151,7 +151,7 @@ class Processor extends AudioWorkletProcessor {
               this._engine, instrumentId, controlTypeIndex,
               INSTRUMENT_CONTROLS[controlTypeIndex].defaultValue);
         }
-        this._instruments.set(command.handle, {instrumentId});
+        this._instruments.set(command.handle, {instrumentId, pitches: new Set()});
       } break;
       case CommandType.INSTRUMENT_DESTROY: {
         const instrumentId = this._instruments.get(command.handle)?.instrumentId;
@@ -161,8 +161,12 @@ class Processor extends AudioWorkletProcessor {
         this._cleanUpInstrumentSampleData(instrumentId);
       } break;
       case CommandType.INSTRUMENT_SET_ALL_NOTES_OFF: {
-        const instrumentId = this._instruments.get(command.handle)?.instrumentId;
-        if (!instrumentId) return;
+        const instrument = this._instruments.get(command.handle);
+        if (!instrument) return;
+        for (const pitch of instrument.pitches) {
+          this._module._BarelyInstrument_SetNoteOff(this._engine, instrument.instrumentId, pitch);
+        }
+        instrument.pitches.clear();
         this._pendingEventCallbacks.push(
             {type: EventCallbackType.INSTRUMENT_ON_ALL_NOTES_OFF, handle: command.handle});
       } break;
@@ -179,9 +183,10 @@ class Processor extends AudioWorkletProcessor {
             this._engine, instrumentId, command.pitch, command.typeIndex, command.value);
       } break;
       case CommandType.INSTRUMENT_SET_NOTE_OFF: {
-        const instrumentId = this._instruments.get(command.handle)?.instrumentId;
-        if (!instrumentId) return;
-        this._module._BarelyInstrument_SetNoteOff(this._engine, instrumentId, command.pitch);
+        const instrument = this._instruments.get(command.handle);
+        if (!instrument) return;
+        instrument.pitches.delete(command.pitch);
+        this._module._BarelyInstrument_SetNoteOff(this._engine, instrument.instrumentId, command.pitch);
         this._pendingEventCallbacks.push({
           type: EventCallbackType.INSTRUMENT_ON_NOTE_OFF,
           handle: command.handle,
@@ -189,8 +194,10 @@ class Processor extends AudioWorkletProcessor {
         });
       } break;
       case CommandType.INSTRUMENT_SET_NOTE_ON: {
-        const instrumentId = this._instruments.get(command.handle)?.instrumentId;
-        if (!instrumentId) return;
+        const instrument = this._instruments.get(command.handle);
+        if (!instrument) return;
+        const instrumentId = instrument.instrumentId;
+        instrument.pitches.add(command.pitch);
         this._module._BarelyInstrument_SetNoteOn(this._engine, instrumentId, command.pitch);
         if (command.gain != 1.0) {
           this._module._BarelyInstrument_SetNoteControl(
@@ -309,10 +316,10 @@ class Processor extends AudioWorkletProcessor {
         this._tasks.set(command.handle, {taskId, callback, callbackPtr});
       } break;
       case CommandType.TASK_DESTROY: {
-        const {taskId, callbackPtr} = this._tasks.get(command.handle);
-        if (!taskId) return;
-        this._module._BarelyTask_Destroy(this._engine, taskId);
-        this._module.removeFunction(callbackPtr);
+        const task = this._tasks.get(command.handle);
+        if (!task) return;
+        this._module._BarelyTask_Destroy(this._engine, task.taskId);
+        this._module.removeFunction(task.callbackPtr);
         this._tasks.delete(command.handle);
       } break;
       case CommandType.TASK_SET_COMMANDS: {

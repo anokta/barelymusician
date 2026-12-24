@@ -80,7 +80,7 @@
 ///
 /// - Engine:
 ///
-///   @code{.cpp}
+///   @code{.c}
 ///   #include <barelymusician.h>
 ///
 ///   // Create a new engine.
@@ -111,7 +111,7 @@
 ///
 /// - Instrument:
 ///
-///   @code{.cpp}
+///   @code{.c}
 ///   // Create a new instrument.
 ///   const uint32_t instrument_id = BarelyEngine_CreateInstrument(engine);
 ///
@@ -131,15 +131,15 @@
 ///
 /// - Performer:
 ///
-///   @code{.cpp}
+///   @code{.c}
 ///   // Create a new performer.
 ///   const uint32_t performer_id = BarelyEngine_CreatePerformer(engine);
 ///
 ///   // Create a new task.
-///   BarelyTaskCallback callback{ /*populate this*/ };
+///   const BarelyTaskCallback callback = /*populate this*/ NULL;
 ///   const uint32_t task_id =
 ///       BarelyPerformer_CreateTask(engine, performer_id, /*position=*/0.0, /*duration=*/1.0,
-///                                  /*priority=*/0, callback, /*user_data=*/nullptr);
+///                                  /*priority=*/0, callback, /*user_data=*/NULL);
 ///
 ///   // Set the performer to looping.
 ///   BarelyPerformer_SetLooping(engine, performer_id, /*is_looping=*/true);
@@ -630,11 +630,11 @@ namespace barely {
 struct EngineConfig : public BarelyEngineConfig {
  public:
   /// Default constructor.
-  EngineConfig() noexcept = default;
+  constexpr EngineConfig() noexcept = default;
 
   /// Constructs a new `EngineConfig`.
   /// @param sample_rate Sampling rate in hertz.
-  constexpr explicit EngineConfig(int32_t sample_rate)
+  constexpr explicit EngineConfig(int32_t sample_rate) noexcept
       : EngineConfig(BARELY_ENGINE_CONFIG_DEFAULT(sample_rate)) {}
 
   /// Constructs a new `EngineConfig` from a raw type.
@@ -714,8 +714,9 @@ struct Scale : public BarelyScale {
 
 /// Slice of sample data.
 struct Slice : public BarelySlice {
+ public:
   /// Default constructor.
-  Slice() noexcept = default;
+  constexpr Slice() noexcept = default;
 
   /// Constructs a new `Slice`.
   /// @param samples Span of mono samples.

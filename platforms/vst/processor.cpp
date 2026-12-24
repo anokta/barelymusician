@@ -48,10 +48,7 @@ Steinberg::tresult PLUGIN_API Processor::initialize(FUnknown* context) {
 }
 
 Steinberg::tresult PLUGIN_API Processor::process(Steinberg::Vst::ProcessData& data) {
-  if (data.numOutputs == 0 || data.numSamples <= 0) {
-    return Steinberg::kResultTrue;
-  }
-  if (!engine_.has_value()) {
+  if (!engine_.has_value() || data.numOutputs == 0 || data.numSamples <= 0) {
     return Steinberg::kResultTrue;
   }
 

@@ -1,9 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Net.NetworkInformation;
 using UnityEngine;
-using UnityEngine.TextCore;
 
 namespace Barely {
   /// Oscillator modes.
@@ -14,7 +12,7 @@ namespace Barely {
     [InspectorName("AM")] AM,
     /// Frequency modulation applied to the slice by the oscillator.
     [InspectorName("FM")] FM,
-    /// Aamplitude modulation applied to the oscillator by the slice.
+    /// Amplitude modulation applied to the oscillator by the slice.
     [InspectorName("MA")] MA,
     /// Frequency modulation applied to the oscillator by the slice.
     [InspectorName("MF")] MF,
@@ -82,9 +80,9 @@ namespace Barely {
       }
 
       /// Current root pitch.
-      private float _rootPitch = 0.0f;
+      private int _rootPitch = 0;
 
-      // Current sample.
+      /// Current sample.
       private AudioClip _sample = null;
     }
 
@@ -96,6 +94,7 @@ namespace Barely {
     [Range(-2.0f, 2.0f)]
     public float PitchShift = 0.0f;
 
+    /// Stereo pan.
     [Range(-1.0f, 1.0f)]
     public float StereoPan = 0.0f;
 
@@ -392,8 +391,8 @@ namespace Barely {
         if (_listener != null) {
           Vector3 listenerToSource = transform.position - _listener.transform.position;
           float distance = listenerToSource.magnitude;
-          Vector3 direction = listenerToSource / distance;
           if (distance > 0.0f) {
+            Vector3 direction = listenerToSource / distance;
             spatialPan =
                 (1.0f - Spread / 360.0f) * Vector3.Dot(direction, _listener.transform.right);
             float minDistance = Mathf.Min(MinDistance, MaxDistance);

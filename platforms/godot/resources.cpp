@@ -20,7 +20,7 @@ using ::godot::Ref;
 using ::godot::Variant;
 
 void BarelyQuantizationResource::set_subdivision(int32_t subdivision) {
-  quantization_.subdivision = std::max(subdivision, 1);
+  quantization_.subdivision = std::max(subdivision, int32_t{1});
   emit_changed();
 }
 

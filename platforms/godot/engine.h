@@ -8,6 +8,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <utility>
+#include <vector>
 
 #include "godot_cpp/classes/audio_frame.hpp"
 #include "godot_cpp/classes/audio_server.hpp"

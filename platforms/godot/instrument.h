@@ -75,7 +75,7 @@ namespace barely::godot {
   }                                                                                       \
   ::godot::TypedArray<::godot::Ref<BarelySliceResource>> get_slices() const {             \
     return state_.get_slices();                                                           \
-  };                                                                                      \
+  }                                                                                       \
   bool is_note_on(float pitch) const { return state_.is_note_on(pitch); }                 \
                                                                                           \
  private:                                                                                 \
@@ -95,7 +95,7 @@ struct BarelyInstrumentState {
   void set_note_on(float pitch, float gain, float pitch_shift);
   void set_slices(const ::godot::TypedArray<::godot::Ref<BarelySliceResource>>& slices);
   uint32_t get_instrument_id() const { return instrument_id_; }
-  ::godot::TypedArray<::godot::Ref<BarelySliceResource>> get_slices() const { return slices_; };
+  ::godot::TypedArray<::godot::Ref<BarelySliceResource>> get_slices() const { return slices_; }
   bool is_note_on(float pitch) const { return pitches_.contains(pitch); }
 
   ::godot::Node* instrument_ = nullptr;

@@ -36,8 +36,8 @@ class BarelyPerformer : public ::godot::Node {
   BarelyPerformer();
   ~BarelyPerformer() override;
 
-  void set_loop_begin_position(double position);
-  void set_loop_length(double length);
+  void set_loop_begin_position(double loop_begin_position);
+  void set_loop_length(double loop_length);
   void set_looping(bool looping);
   void set_position(double position);
   void set_speed(double speed);
@@ -78,4 +78,4 @@ class BarelyPerformer : public ::godot::Node {
 
 }  // namespace barely::godot
 
-#endif
+#endif  // BARELYMUSICIAN_GODOT_PERFORMER_H_

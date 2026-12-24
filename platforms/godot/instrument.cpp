@@ -377,7 +377,7 @@ void BarelyInstrument3D::_process([[maybe_unused]] double delta) {
           spatial_gain *= 1.0f / normalized_distance;
           break;
         case ::godot::AudioStreamPlayer3D::ATTENUATION_INVERSE_SQUARE_DISTANCE:
-          spatial_gain *= 1.0f / normalized_distance * normalized_distance;
+          spatial_gain *= 1.0f / (normalized_distance * normalized_distance);
           break;
         case ::godot::AudioStreamPlayer3D::ATTENUATION_LOGARITHMIC:
           spatial_gain *= std::pow(10.0f, -std::log(normalized_distance));

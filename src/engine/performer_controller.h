@@ -12,7 +12,7 @@ namespace barely {
 
 class PerformerController {
  public:
-  explicit PerformerController(EngineState& engine) : engine_(engine) {}
+  explicit PerformerController(EngineState& engine) noexcept : engine_(engine) {}
 
   [[nodiscard]] uint32_t Acquire() noexcept;
   void Release(uint32_t performer_index) noexcept;

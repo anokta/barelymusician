@@ -41,14 +41,16 @@ float BarelyScale_GetPitch(const BarelyScale* scale, int32_t degree) {
 
 BarelyEngine* BarelyEngine_Create(const BarelyEngineConfig* config, void* allocation,
                                   int32_t allocation_size) {
-  if (!config || config->sample_rate <= 0 || config->max_instrument_count <= 0 ||
+  if (config == nullptr || config->sample_rate <= 0 || config->max_instrument_count <= 0 ||
       config->max_performer_count <= 0 || config->max_task_count <= 0 ||
       config->max_slice_count <= 0 || config->max_voice_count <= 0) {
     return nullptr;
   }
 
   const size_t size = barely::GetAllocSize<BarelyEngine>(*config);
-  if (allocation == nullptr || static_cast<size_t>(allocation_size) < size) return nullptr;
+  if (allocation == nullptr || static_cast<size_t>(allocation_size) < size) {
+    return nullptr;
+  }
 
   barely::Arena arena(allocation, size);
   return ::new (arena.Alloc<BarelyEngine>()) BarelyEngine(arena, *config);
@@ -90,8 +92,10 @@ double BarelyEngine_GetTimestamp(const BarelyEngine* engine) {
 
 void BarelyEngine_Process(BarelyEngine* engine, float* output_samples, int32_t output_channel_count,
                           int32_t output_frame_count, double timestamp) {
-  if (!engine || !output_samples || output_channel_count <= 0 || output_frame_count <= 0) return;
-  engine->processor.Process(output_samples, output_channel_count, output_frame_count, timestamp);
+  if (engine != nullptr && output_samples != nullptr && output_channel_count > 0 &&
+      output_frame_count > 0) {
+    engine->processor.Process(output_samples, output_channel_count, output_frame_count, timestamp);
+  }
 }
 
 void BarelyEngine_SetControl(BarelyEngine* engine, BarelyEngineControlType type, float value) {

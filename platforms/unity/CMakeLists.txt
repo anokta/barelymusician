@@ -2,10 +2,6 @@ add_library(
   barelymusicianunity ${BARELYMUSICIAN_PLUGIN_LIBRARY_TYPE}
   unity.cpp
 )
-target_compile_definitions(
-  barelymusicianunity PUBLIC
-  BARELY_EXPORT
-)
 target_link_libraries(
   barelymusicianunity PUBLIC
   barelymusician

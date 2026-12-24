@@ -135,4 +135,4 @@ namespace Barely {
     private bool _showPreview = true;
     private bool _sustain = false;
   }
-}
+}  // namespace Barely

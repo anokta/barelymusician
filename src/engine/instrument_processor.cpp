@@ -113,26 +113,18 @@ void InstrumentProcessor::SetControl(uint32_t instrument_index, BarelyInstrument
       params.should_retrigger = static_cast<bool>(value);
       break;
     case BarelyInstrumentControlType_kVoiceCount: {
-      const uint32_t new_voice_count = static_cast<uint32_t>(value);
-      uint32_t active_voice_count = 0;
-      uint32_t active_voice_index = params.first_voice_index;
-      while (active_voice_index != kInvalidIndex && active_voice_count < new_voice_count) {
-        active_voice_index = engine_.GetVoice(active_voice_index).next_voice_index;
-        ++active_voice_count;
-      }
+      params.voice_count = static_cast<uint32_t>(value);
       // Release the previously active voices beyond the new voice count.
-      while (active_voice_index != kInvalidIndex) {
-        auto& voice = engine_.GetVoice(active_voice_index);
-        if (voice.prev_voice_index != kInvalidIndex) {
-          engine_.GetVoice(voice.prev_voice_index).next_voice_index = kInvalidIndex;
-          voice.prev_voice_index = kInvalidIndex;
-        }
+      uint32_t voice_index = params.first_voice_index;
+      for (uint32_t i = 0; voice_index != kInvalidIndex; ++i) {
+        auto& voice = engine_.GetVoice(voice_index);
         const uint32_t next_voice_index = voice.next_voice_index;
-        voice.next_voice_index = kInvalidIndex;
-        engine_.voice_pool.Release(active_voice_index);
-        active_voice_index = next_voice_index;
+        if (i >= params.voice_count) {
+          ReleaseVoice(voice, params);
+          engine_.voice_pool.Release(voice_index);
+        }
+        voice_index = next_voice_index;
       }
-      params.voice_count = new_voice_count;
     } break;
     default:
       assert(!"Invalid control type");

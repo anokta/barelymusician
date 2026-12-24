@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 namespace Barely {
-  /// A representation of a musical performer that can perform rhytmic tasks in real-time.
+  /// A representation of a musical performer that can perform rhythmic tasks in real-time.
   public class Performer : MonoBehaviour {
     /// True if playing on awake, false otherwise.
     public bool PlayOnAwake = false;

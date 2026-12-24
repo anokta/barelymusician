@@ -22,8 +22,7 @@ class InstrumentController {
   [[nodiscard]] uint32_t Acquire() noexcept {
     const uint32_t instrument_index = engine_.instrument_pool.Acquire();
     if (instrument_index != kInvalidIndex) {
-      auto& instrument = engine_.GetInstrument(instrument_index);
-      instrument = {};
+      engine_.GetInstrument(instrument_index) = {};
       engine_.ScheduleCmd(InstrumentCreateCmd{instrument_index});
     }
     return instrument_index;

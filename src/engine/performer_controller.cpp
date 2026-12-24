@@ -14,8 +14,7 @@ namespace barely {
 uint32_t PerformerController::Acquire() noexcept {
   const uint32_t performer_index = engine_.performer_pool.Acquire();
   if (performer_index != kInvalidIndex) {
-    auto& performer = engine_.GetPerformer(performer_index);
-    performer = {};
+    engine_.GetPerformer(performer_index) = {};
   }
   return performer_index;
 }

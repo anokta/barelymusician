@@ -58,8 +58,8 @@ export class Engine {
           break;
         default:
           console.error(`Invalid message: ${event.data.type}`);
-      };
-    }
+      }
+    };
   }
 
   /**

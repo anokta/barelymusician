@@ -22,20 +22,16 @@ class OscWavetable {
     if (arena.is_null()) {
       return;
     }
-    int32_t offset = 0;
-    for (int32_t shape = 0; shape < kShapeCount; ++shape) {
+    tables_[kSine].fill({.offset = 0, .size = kMaxTableSize});  // sine has no harmonics to remove
+    FillTable(kSine, 1, samples_, kMaxTableSize);
+    int32_t offset = kMaxTableSize;
+    for (int32_t shape = kTriangle; shape < kShapeCount; ++shape) {
       for (int32_t level = 0; level < kLevelCount; ++level) {
-        if (shape == kSine && level > 0) {
-          tables_[shape][level] = tables_[shape][0];  // sine has no harmonics to remove
-          continue;
-        }
         // NOLINTNEXTLINE(bugprone-signed-bitwise)
-        const int32_t harmonic_count = (shape == kSine) ? 1 : (kMaxHarmonicCount >> level);
-        const int32_t size =
-            // NOLINTNEXTLINE(bugprone-signed-bitwise)
-            (shape == kSine) ? kMaxTableSize : std::max(kMaxTableSize >> level, kMinTableSize);
+        const int32_t size = std::max(kMaxTableSize >> level, kMinTableSize);
         tables_[shape][level] = {.offset = offset, .size = size};
-        FillTable(static_cast<Shape>(shape), harmonic_count, &samples_[offset], size);
+        // NOLINTNEXTLINE(bugprone-signed-bitwise)
+        FillTable(static_cast<Shape>(shape), kMaxHarmonicCount >> level, &samples_[offset], size);
         offset += size;
       }
     }

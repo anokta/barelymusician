@@ -1,7 +1,5 @@
 #include "godot/performer.h"
 
-#include <algorithm>
-
 #include "godot/engine.h"
 #include "godot_cpp/core/class_db.hpp"
 #include "godot_cpp/variant/callable.hpp"
@@ -53,7 +51,6 @@ void BarelyTaskResource::_bind_methods() {
 
 BarelyPerformer::BarelyPerformer() {
   performer_id_ = BarelyEngine_CreatePerformer(BarelyEngine::get_singleton()->get());
-  tasks_ = TypedArray<Ref<BarelyTaskResource>>();
 }
 
 BarelyPerformer::~BarelyPerformer() {

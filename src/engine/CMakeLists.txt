@@ -12,6 +12,7 @@ barelymusician_target_sources(
   performer_controller.h
   performer_state.h
   slice_pool.h
+  slice_state.h
   voice_state.h
 )
 

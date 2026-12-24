@@ -1,4 +1,4 @@
-import {CommandType} from './command.js'
+import {CommandType} from './command.js';
 
 /**
  * A representation of a recurring task that can be performed by a musical performer in real-time.
@@ -42,7 +42,7 @@ export class Task {
    */
   setCommands({beginCommands = [], endCommands = []} = {}) {
     this._engine._pushCommand(
-        {type: CommandType.TASK_SET_COMMANDS, handle: this._handle, beginCommands, endCommands})
+        {type: CommandType.TASK_SET_COMMANDS, handle: this._handle, beginCommands, endCommands});
   }
 
   /** @param {number} duration */

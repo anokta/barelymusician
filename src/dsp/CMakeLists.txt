@@ -5,12 +5,12 @@ barelymusician_target_sources(
   delay_filter.h
   distortion.h
   envelope.h
-  tone_filter.h
   one_pole_filter.h
   osc_wavetable.h
   reverb.h
   sample_generators.h
   sidechain.h
+  tone_filter.h
 )
 
 if(ENABLE_TESTS)

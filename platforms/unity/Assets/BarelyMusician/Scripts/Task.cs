@@ -10,7 +10,7 @@ namespace Barely {
     [InspectorName("End")] END,
   }
 
-  /// A representation of a recurring task that can performed by a musical performer in real-time.
+  /// A representation of a recurring task that can be performed by a musical performer in real-time.
   [Serializable]
   public class Task {
     /// Position in beats.

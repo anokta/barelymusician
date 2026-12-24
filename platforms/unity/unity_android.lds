@@ -1,38 +1,6 @@
 VERS_1.0 {
   global:
-    BarelyEngineConfig_GetRequiredSize;
-    BarelyScale_GetPitch;
-    BarelyEngine_Create;
-    BarelyEngine_CreateInstrument;
-    BarelyEngine_CreatePerformer;
-    BarelyEngine_Destroy;
-    BarelyEngine_GetTimestamp;
-    BarelyEngine_Process;
-    BarelyEngine_SetControl;
-    BarelyEngine_SetSpeed;
-    BarelyEngine_Update;
-    BarelyInstrument_Destroy;
-    BarelyInstrument_SetControl;
-    BarelyInstrument_SetNoteControl;
-    BarelyInstrument_SetNoteOff;
-    BarelyInstrument_SetNoteOn;
-    BarelyInstrument_SetSampleData;
-    BarelyPerformer_CreateTask;
-    BarelyPerformer_Destroy;
-    BarelyPerformer_GetPosition;
-    BarelyPerformer_SetLoopBeginPosition;
-    BarelyPerformer_SetLoopLength;
-    BarelyPerformer_SetLooping;
-    BarelyPerformer_SetPosition;
-    BarelyPerformer_SetSpeed;
-    BarelyPerformer_Start;
-    BarelyPerformer_Stop;
-    BarelyTask_Destroy;
-    BarelyTask_IsActive;
-    BarelyTask_SetCallback;
-    BarelyTask_SetDuration;
-    BarelyTask_SetPosition;
-    BarelyTask_SetPriority;
+    Barely*;
   local:
     *;
 };

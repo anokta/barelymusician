@@ -2,14 +2,15 @@ add_library(
   barelymusicianunity ${BARELYMUSICIAN_PLUGIN_LIBRARY_TYPE}
   unity.cpp
 )
-target_link_libraries(
-  barelymusicianunity PUBLIC
-  barelymusician
-)
-if(MSVC)
-  target_sources(
+if(IOS)
+  target_link_libraries(
     barelymusicianunity PUBLIC
-    unity_windows.def
+    barelymusician
+  )
+else()
+  target_link_libraries(
+    barelymusicianunity PUBLIC
+    $<LINK_LIBRARY:WHOLE_ARCHIVE,barelymusician>
   )
 endif()
 if(ANDROID)
@@ -17,7 +18,7 @@ if(ANDROID)
     barelymusicianunity PUBLIC
     -ldl
     -lm
-    "-Wl --version-script unity_android.lds"
+    "-Wl,--version-script=${CMAKE_CURRENT_SOURCE_DIR}/unity_android.lds"
     -z defs
   )
 endif()

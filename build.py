@@ -276,6 +276,7 @@ def build(args, source_dir, build_dir):
                 f'-DANDROID_ABI="{android_abi}"',
                 f'-DANDROID_NDK="{ANDROID_NDK_HOME}"',
                 f'-DANDROID_PLATFORM="android-{args.android_min_api}"',
+                "-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON",
                 f'-DCMAKE_BUILD_TYPE="{config}"',
             ]
             build_platform(args, config, source_dir, android_build_dir, android_cmake_options)

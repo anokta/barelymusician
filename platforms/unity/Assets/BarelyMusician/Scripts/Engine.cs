@@ -324,11 +324,14 @@ namespace Barely {
       }
 
       public static float Scale_GetPitch(Barely.Scale scale, int degree) {
-        _scale.pitches = scale.Pitches;
+        GCHandle pitchesHandle = GCHandle.Alloc(scale.Pitches, GCHandleType.Pinned);
+        _scale.pitches = pitchesHandle.AddrOfPinnedObject();
         _scale.pitchCount = scale.PitchCount;
         _scale.rootPitch = scale.RootPitch;
         _scale.mode = scale.Mode;
-        return BarelyScale_GetPitch(ref _scale, degree);
+        float pitch = BarelyScale_GetPitch(ref _scale, degree);
+        pitchesHandle.Free();
+        return pitch;
       }
 
       public static double Engine_GetTimestamp() {
@@ -366,7 +369,7 @@ namespace Barely {
         }
         BarelyInstrument_Destroy(_handle, instrumentId);
         _instruments.Remove(instrumentId);
-        _slices.Remove(instrumentId);
+        UnpinSlices(instrumentId);
         instrumentId = 0;
       }
 
@@ -391,29 +394,37 @@ namespace Barely {
       public static void Instrument_SetSampleData(UInt32 instrumentId,
                                                   List<Instrument.Slice> instrumentSlices) {
         Slice[] slices = null;
+        GCHandle[] handles = null;
         if (instrumentSlices.Count > 0) {
           slices = new Slice[instrumentSlices.Count];
+          handles = new GCHandle[instrumentSlices.Count];
           for (int i = 0; i < slices.Length; ++i) {
             if (instrumentSlices[i].Sample != null) {
               instrumentSlices[i].Sample.LoadAudioData();
             }
+            float[] data = instrumentSlices[i].Data;
+            handles[i] = GCHandle.Alloc(data, GCHandleType.Pinned);
             slices[i] = new Slice() {
-              samples = instrumentSlices[i].Data,
-              sampleCount =
-                  (instrumentSlices[i].Data != null) ? instrumentSlices[i].Sample.samples : 0,
-              sampleRate =
-                  (instrumentSlices[i].Data != null) ? instrumentSlices[i].Sample.frequency : 0,
+              samples = handles[i].AddrOfPinnedObject(),
+              sampleCount = (data != null) ? instrumentSlices[i].Sample.samples : 0,
+              sampleRate = (data != null) ? instrumentSlices[i].Sample.frequency : 0,
               rootPitch = instrumentSlices[i].RootPitch / 12.0f,
             };
           }
         }
         BarelyInstrument_SetSampleData(_handle, instrumentId, slices, instrumentSlices.Count);
-        if (slices != null) {
-          _slices[instrumentId] = new List<float[]>();
-          for (int i = 0; i < slices.Length; ++i) {
-            _slices[instrumentId].Add(slices[i].samples);
+        UnpinSlices(instrumentId);
+        if (handles != null) {
+          _slices[instrumentId] = handles;
+        }
+      }
+
+      // Unpins the sample data of an instrument.
+      private static void UnpinSlices(UInt32 instrumentId) {
+        if (_slices.TryGetValue(instrumentId, out var handles)) {
+          for (int i = 0; i < handles.Length; ++i) {
+            handles[i].Free();
           }
-        } else {
           _slices.Remove(instrumentId);
         }
       }
@@ -532,7 +543,7 @@ namespace Barely {
 
       [StructLayout(LayoutKind.Sequential)]
       private struct Scale {
-        public float[] pitches;
+        public IntPtr pitches;
         public Int32 pitchCount;
         public float rootPitch;
         public Int32 mode;
@@ -540,7 +551,7 @@ namespace Barely {
 
       [StructLayout(LayoutKind.Sequential)]
       private struct Slice {
-        public float[] samples;
+        public IntPtr samples;
         public Int32 sampleCount;
         public Int32 sampleRate;
         public float rootPitch;
@@ -575,12 +586,12 @@ namespace Barely {
       private static IntPtr _allocation = IntPtr.Zero;
 
       private static Dictionary<UInt32, Instrument> _instruments = null;
-      private static Dictionary<UInt32, List<float[]>> _slices = null;
+      private static Dictionary<UInt32, GCHandle[]> _slices = null;
       private static Dictionary<UInt32, Performer> _performers = null;
       private static Dictionary<UInt32, Task> _tasks = null;
 
       private static Scale _scale = new Scale {
-        pitches = null,
+        pitches = IntPtr.Zero,
         pitchCount = 0,
         rootPitch = 0.0f,
         mode = 0,
@@ -711,7 +722,7 @@ namespace Barely {
           BarelyEngine_SetControl(_handle, EngineControlType.SIDECHAIN_RATIO, _sidechainRatio);
           _dspLatency = (float)(config.dspBufferSize + 1) / config.sampleRate;
           _instruments = new Dictionary<UInt32, Instrument>();
-          _slices = new Dictionary<UInt32, List<float[]>>();
+          _slices = new Dictionary<UInt32, GCHandle[]>();
           _performers = new Dictionary<UInt32, Performer>();
           _tasks = new Dictionary<UInt32, Task>();
           BarelyEngine_Update(_handle, GetNextTimestamp());
@@ -723,6 +734,9 @@ namespace Barely {
           _handle = IntPtr.Zero;
           Marshal.FreeHGlobal(_allocation);
           _allocation = IntPtr.Zero;
+          foreach (var instrumentId in new List<UInt32>(_slices.Keys)) {
+            UnpinSlices(instrumentId);
+          }
         }
 
         private double GetNextTimestamp() {

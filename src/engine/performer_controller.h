@@ -46,10 +46,10 @@ class PerformerController {
   }
 
  private:
-  void InsertActiveTask(PerformerState& performer, uint32_t task_index) noexcept;
-  void InsertInactiveTask(PerformerState& performer, uint32_t task_index) noexcept;
+  void InsertTask(PerformerState& performer, uint32_t task_index) noexcept;
   void RemoveTask(PerformerState& performer, uint32_t task_index) noexcept;
   void SetTaskActive(PerformerState& performer, uint32_t task_index, bool is_active) noexcept;
+  void WrapLoopPosition(uint32_t performer_index) noexcept;
 
   [[nodiscard]] uint32_t GetNextInactiveTask(const PerformerState& performer) const noexcept;
   void GetNextTaskEvent(const PerformerState& performer, double& duration,

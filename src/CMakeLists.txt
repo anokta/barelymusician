@@ -15,13 +15,13 @@ function(add_barelymusician_target target_name)
     target_compile_options(
       ${target_name} PRIVATE
       /fp:fast
-      $<$<CONFIG:RELEASE>: /O2 /Ob2 /Oi /Ot /Oy>
+      $<$<CONFIG:RELEASE>: /O2>
     )
   else()
     target_compile_options(
       ${target_name} PRIVATE
-      -ffast-math -fno-math-errno
-      $<$<CONFIG:RELEASE>: -O3 -finline-functions -fomit-frame-pointer>
+      -ffast-math
+      $<$<CONFIG:RELEASE>: -O3 -fomit-frame-pointer>
     )
   endif()
   set_target_properties(

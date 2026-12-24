@@ -23,11 +23,7 @@ void InstrumentProcessor::SetControl(uint32_t instrument_index, BarelyInstrument
       break;
     case BarelyInstrumentControlType_kPitchShift:
       params.pitch_shift = value;
-      params.voice_params.osc_increment =
-          std::pow(2.0f, params.osc_pitch_shift + params.pitch_shift) * kReferenceFreq /
-          engine_.sample_rate;
-      params.voice_params.slice_increment =
-          std::pow(2.0f, params.pitch_shift) / engine_.sample_rate;
+      params.UpdatePitchIncrements(engine_.sample_rate);
       break;
     case BarelyInstrumentControlType_kStereoPan:
       params.voice_params.stereo_pan = value;
@@ -58,9 +54,7 @@ void InstrumentProcessor::SetControl(uint32_t instrument_index, BarelyInstrument
       break;
     case BarelyInstrumentControlType_kOscPitchShift:
       params.osc_pitch_shift = value;
-      params.voice_params.osc_increment =
-          std::pow(2.0f, params.osc_pitch_shift + params.pitch_shift) * kReferenceFreq /
-          engine_.sample_rate;
+      params.UpdatePitchIncrements(engine_.sample_rate);
       break;
     case BarelyInstrumentControlType_kOscShape:
       params.voice_params.osc_shape = value;
@@ -77,7 +71,7 @@ void InstrumentProcessor::SetControl(uint32_t instrument_index, BarelyInstrument
           1.0f);
       break;
     case BarelyInstrumentControlType_kDistortionMix:
-      params.voice_params.distortion_amount = value;
+      params.voice_params.distortion_mix = value;
       break;
     case BarelyInstrumentControlType_kDistortionDrive: {
       static constexpr float kDistortionDriveRange = 19.0f;
@@ -162,14 +156,7 @@ void InstrumentProcessor::SetControl(uint32_t instrument_index, BarelyInstrument
 void InstrumentProcessor::SetNoteControl(uint32_t instrument_index, float pitch,
                                          BarelyNoteControlType type, float value) noexcept {
   const auto& params = engine_.instrument_params[instrument_index];
-  uint32_t voice_index = params.first_voice_index;
-  while (voice_index != kInvalidIndex) {
-    const auto& voice = engine_.GetVoice(voice_index);
-    if (voice.pitch == pitch && voice.envelope.IsOn()) {
-      break;
-    }
-    voice_index = voice.next_voice_index;
-  }
+  const uint32_t voice_index = FindVoice(params, pitch);
   if (voice_index == kInvalidIndex) {
     return;
   }
@@ -201,14 +188,7 @@ void InstrumentProcessor::SetNoteControl(uint32_t instrument_index, float pitch,
 
 void InstrumentProcessor::SetNoteOff(uint32_t instrument_index, float pitch) noexcept {
   const auto& params = engine_.instrument_params[instrument_index];
-  uint32_t voice_index = params.first_voice_index;
-  while (voice_index != kInvalidIndex) {
-    const auto& voice = engine_.GetVoice(voice_index);
-    if (voice.pitch == pitch && voice.envelope.IsOn()) {
-      break;
-    }
-    voice_index = voice.next_voice_index;
-  }
+  const uint32_t voice_index = FindVoice(params, pitch);
   if (voice_index == kInvalidIndex) {
     return;
   }
@@ -216,7 +196,7 @@ void InstrumentProcessor::SetNoteOff(uint32_t instrument_index, float pitch) noe
   if (params.first_slice_index == kInvalidIndex || params.slice_mode != BarelySliceMode_kOnce) {
     voice.envelope.Stop(params.adr, voice.params.sustain);
   } else {
-    voice.stop_on_slice_end = true;
+    voice.is_note_off_pending = true;
   }
 }
 
@@ -227,6 +207,7 @@ void InstrumentProcessor::SetNoteOn(uint32_t instrument_index, float pitch) noex
     voice.instrument_index = instrument_index;
     voice.slice_index = engine_.SelectSlice(instrument_index, params.first_slice_index, pitch);
     voice.Start(params, engine_.GetSlice(instrument_index, voice.slice_index), pitch);
+    voice.start_order = params.voice_start_count++;
   }
 }
 
@@ -251,23 +232,18 @@ uint32_t InstrumentProcessor::AcquireVoice(InstrumentParams& params, float pitch
   uint32_t current_voice_index = params.first_voice_index;
   uint32_t last_voice_index = current_voice_index;
   uint32_t oldest_active_voice_index = current_voice_index;
+  uint32_t oldest_active_voice_age = 0;
   uint32_t active_voice_count = 0;
   while (current_voice_index != kInvalidIndex) {
-    auto& voice = engine_.GetVoice(current_voice_index);
+    const auto& voice = engine_.GetVoice(current_voice_index);
     if (voice.pitch == pitch && (params.should_retrigger || voice.envelope.IsOn())) {
-      // Increment the remaining voice timestamps, since the previous ones are already incremented.
-      const uint32_t retrigger_voice_index = current_voice_index;
-      do {
-        auto& timestamp_voice = engine_.GetVoice(current_voice_index);
-        ++timestamp_voice.timestamp;
-        current_voice_index = timestamp_voice.next_voice_index;
-      } while (current_voice_index != kInvalidIndex);
-      return retrigger_voice_index;
+      return current_voice_index;
     }
-    if (voice.timestamp > engine_.GetVoice(oldest_active_voice_index).timestamp) {
+    if (const uint32_t voice_age = params.voice_start_count - voice.start_order;
+        voice_age > oldest_active_voice_age) {
       oldest_active_voice_index = current_voice_index;
+      oldest_active_voice_age = voice_age;
     }
-    ++voice.timestamp;
     ++active_voice_count;
     last_voice_index = current_voice_index;
     current_voice_index = voice.next_voice_index;

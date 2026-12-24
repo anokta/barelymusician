@@ -140,7 +140,7 @@ namespace Barely {
 
     /// Envelope release in seconds.
     [Range(0.0f, 8.0f)]
-    public float Release = 0.25f;
+    public float Release = 0.2f;
 
     [Header("Slice")]
 
@@ -155,7 +155,7 @@ namespace Barely {
 
     /// Oscillator mix.
     [Range(0.0f, 1.0f)]
-    public float OscMix = 0.5f;
+    public float OscMix = 1.0f;
 
     /// Oscillator mode.
     public OscMode OscMode = OscMode.CROSSFADE;

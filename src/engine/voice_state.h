@@ -1,7 +1,6 @@
 #ifndef BARELYMUSICIAN_ENGINE_VOICE_STATE_H_
 #define BARELYMUSICIAN_ENGINE_VOICE_STATE_H_
 
-#include <array>
 #include <cmath>
 #include <cstdint>
 
@@ -41,11 +40,11 @@ struct VoiceState {
   uint32_t prev_voice_index = kInvalidIndex;
   uint32_t next_voice_index = kInvalidIndex;
 
-  uint32_t timestamp = 0;  // incremented in each voice start for round-robin voice stealing.
+  uint32_t start_order = 0;  // for round-robin voice stealing
 
   int32_t remaining_smoothing_frame_count = 0;
 
-  bool stop_on_slice_end = false;
+  bool is_note_off_pending = false;
 
   void Approach(const VoiceParams& new_params, float coeff) noexcept {
     if (remaining_smoothing_frame_count == 0) {
@@ -63,7 +62,7 @@ struct VoiceState {
     ApproachValue(params.sustain, new_params.sustain, coeff);
     ApproachValue(params.bit_crusher_increment, new_params.bit_crusher_increment, coeff);
     ApproachValue(params.bit_crusher_range, new_params.bit_crusher_range, coeff);
-    ApproachValue(params.distortion_amount, new_params.distortion_amount, coeff);
+    ApproachValue(params.distortion_mix, new_params.distortion_mix, coeff);
     ApproachValue(params.distortion_drive, new_params.distortion_drive, coeff);
     ApproachValue(params.osc_mix, new_params.osc_mix, coeff);
     ApproachValue(params.osc_noise_mix, new_params.osc_noise_mix, coeff);
@@ -89,9 +88,8 @@ struct VoiceState {
     filter.Reset();
     osc_phase = 0.0f;
     slice_position = {};
-    stop_on_slice_end = false;
+    is_note_off_pending = false;
     envelope.Start();
-    timestamp = 0;
     remaining_smoothing_frame_count = 0;
   }
 

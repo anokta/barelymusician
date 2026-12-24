@@ -10,6 +10,8 @@ using ::godot::ClassDB;
 using ::godot::GDExtensionBinding;
 using ::godot::ModuleInitializationLevel;
 
+namespace {
+
 void initialize_barelymusiciangodot(ModuleInitializationLevel level) {
   if (level != ModuleInitializationLevel::MODULE_INITIALIZATION_LEVEL_SCENE) {
     return;
@@ -30,11 +32,9 @@ void initialize_barelymusiciangodot(ModuleInitializationLevel level) {
                                                        memnew(barely::godot::BarelyEngine));
 }
 
-void terminate_barelymusiciangodot(ModuleInitializationLevel level) {
-  if (level != ModuleInitializationLevel::MODULE_INITIALIZATION_LEVEL_SCENE) {
-    return;
-  }
-}
+void terminate_barelymusiciangodot(ModuleInitializationLevel /*level*/) {}
+
+}  // namespace
 
 extern "C" {
 

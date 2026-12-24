@@ -2,7 +2,7 @@
 #define BARELYMUSICIAN_CORE_POOL_H_
 
 #include <algorithm>
-#include <array>
+#include <bit>
 #include <cassert>
 #include <cstdint>
 
@@ -19,13 +19,16 @@ class Pool {
       : items_(arena.AllocArray<ItemType>(count)),
         to_active_(arena.AllocArray<uint32_t>(count)),
         active_(arena.AllocArray<uint32_t>(count)),
-        free_(arena.AllocArray<uint32_t>(count)) {
+        free_(arena.AllocArray<uint32_t>(count)),
+        generations_(arena.AllocArray<uint32_t>(count)) {
     if (arena.is_null()) {
       return;
     }
     assert(count > 0);
     assert(count != kInvalidIndex);
     count_ = count;
+    id_index_bit_count_ = static_cast<uint32_t>(std::bit_width(count));
+    assert(id_index_bit_count_ < 32);
     std::fill_n(to_active_, count_, kInvalidIndex);
     for (uint32_t i = 0; i < count; ++i) {
       free_[i] = i;
@@ -64,6 +67,13 @@ class Pool {
     if (++free_write_index_ == count_) {
       free_write_index_ = 0;
     }
+
+    InvalidateId(index);
+  }
+
+  void InvalidateId(uint32_t index) noexcept {
+    assert(index < count_);
+    generations_[index] = (generations_[index] + 1) & (UINT32_MAX >> id_index_bit_count_);
   }
 
   [[nodiscard]] uint32_t ActiveCount() const noexcept { return active_count_; }
@@ -89,6 +99,20 @@ class Pool {
     return active_[active_index];
   }
 
+  [[nodiscard]] uint32_t GetId(uint32_t index) const noexcept {
+    assert(index < count_);
+    return (generations_[index] << id_index_bit_count_) | (index + 1);
+  }
+
+  [[nodiscard]] uint32_t GetIndex(uint32_t id) const noexcept {
+    return (id & ((1u << id_index_bit_count_) - 1u)) - 1;
+  }
+
+  [[nodiscard]] bool IsValid(uint32_t id) const noexcept {
+    const uint32_t index = GetIndex(id);
+    return IsActive(index) && GetId(index) == id;
+  }
+
  private:
   ItemType* items_ = nullptr;
   uint32_t* to_active_ = nullptr;  // maps item index to active index.
@@ -96,8 +120,12 @@ class Pool {
   uint32_t* active_ = nullptr;
   uint32_t* free_ = nullptr;
 
+  uint32_t* generations_ = nullptr;
+
   uint32_t count_ = 0;
   uint32_t active_count_ = 0;
+
+  uint32_t id_index_bit_count_ = 0;
 
   uint32_t free_read_index_ = 0;
   uint32_t free_write_index_ = 0;

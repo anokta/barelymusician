@@ -3,10 +3,9 @@
 
 #include <barelymusician.h>
 
-#include <algorithm>
 #include <array>
 #include <atomic>
-#include <bit>
+#include <cassert>
 #include <cmath>
 #include <cstdint>
 
@@ -27,6 +26,7 @@
 #include "engine/params.h"
 #include "engine/performer_state.h"
 #include "engine/slice_pool.h"
+#include "engine/slice_state.h"
 #include "engine/voice_state.h"
 
 namespace barely {
@@ -57,10 +57,6 @@ struct EngineState {
 
         cmd_queue(arena),
 
-        instrument_generations(arena.AllocArray<uint32_t>(config.max_instrument_count)),
-        performer_generations(arena.AllocArray<uint32_t>(config.max_performer_count)),
-        task_generations(arena.AllocArray<uint32_t>(config.max_task_count)),
-
         instrument_params(arena.AllocArray<InstrumentParams>(config.max_instrument_count)),
         instrument_choruses(arena.AllocArray<Chorus>(config.max_instrument_count, arena,
                                                      static_cast<float>(config.sample_rate))),
@@ -73,13 +69,7 @@ struct EngineState {
         sample_rate(static_cast<float>(config.sample_rate)),
         smoothing_coeff(GetCoefficient(sample_rate, kSmoothingSeconds)),
         smoothing_frame_count(
-            static_cast<int32_t>(std::ceil(sample_rate * kSmoothingSecondsToProcess))),
-
-        id_index_bit_count(std::bit_width(std::bit_ceil(static_cast<uint32_t>(std::max(
-            {config.max_instrument_count, config.max_performer_count, config.max_task_count}))))),
-        id_index_mask((1u << id_index_bit_count) - 1u),
-        id_generation_mask((1u << (32u - id_index_bit_count)) - 1u) {
-    assert(id_index_bit_count < 32);
+            static_cast<int32_t>(std::ceil(sample_rate * kSmoothingSecondsToProcess))) {
     assert(sample_rate > 0.0f);
   }
 
@@ -109,10 +99,6 @@ struct EngineState {
 
   CmdQueue cmd_queue;
 
-  uint32_t* instrument_generations = nullptr;
-  uint32_t* performer_generations = nullptr;
-  uint32_t* task_generations = nullptr;
-
   InstrumentParams* instrument_params = nullptr;
   Chorus* instrument_choruses = nullptr;
 
@@ -126,10 +112,6 @@ struct EngineState {
 
   int32_t smoothing_frame_count = 0;
   int32_t remaining_smoothing_frame_count = 0;
-
-  uint32_t id_index_bit_count = 0;
-  uint32_t id_index_mask = 0;
-  uint32_t id_generation_mask = 0;
 
   std::atomic_bool process_fence;
 
@@ -152,36 +134,20 @@ struct EngineState {
     cmd_queue.Add(SecondsToFrames(sample_rate, timestamp), cmd);
   }
 
+  [[nodiscard]] bool CanReadSlices(uint32_t instrument_index) const noexcept {
+    return instrument_index != kInvalidIndex &&
+           queued_sample_data_counts[instrument_index].load() <= 0;
+  }
+
   [[nodiscard]] uint32_t SelectSlice(uint32_t instrument_index, uint32_t first_slice_index,
                                      float pitch) noexcept {
-    if (instrument_index == kInvalidIndex ||
-        queued_sample_data_counts[instrument_index].load() > 0) {
-      return kInvalidIndex;
-    }
-    return slice_pool.Select(first_slice_index, pitch, audio_rng);
-  }
-
-  [[nodiscard]] uint32_t BuildId(uint32_t index, uint32_t generation) const noexcept {
-    return (generation << id_index_bit_count) | (index + 1);
-  }
-
-  [[nodiscard]] uint32_t GetIdGeneration(uint32_t id) const noexcept {
-    return id >> id_index_bit_count;
-  }
-
-  [[nodiscard]] uint32_t GetIdIndex(uint32_t id) const noexcept { return (id & id_index_mask) - 1; }
-
-  [[nodiscard]] uint32_t GetNextIdGeneration(uint32_t generation) const noexcept {
-    return (generation + 1) & id_generation_mask;
+    return CanReadSlices(instrument_index) ? slice_pool.Select(first_slice_index, pitch, audio_rng)
+                                           : kInvalidIndex;
   }
 
   [[nodiscard]] const SliceState* GetSlice(uint32_t instrument_index,
                                            uint32_t slice_index) const noexcept {
-    if (instrument_index == kInvalidIndex ||
-        queued_sample_data_counts[instrument_index].load() > 0) {
-      return nullptr;
-    }
-    return slice_pool.Get(slice_index);
+    return CanReadSlices(instrument_index) ? slice_pool.Get(slice_index) : nullptr;
   }
 
   [[nodiscard]] InstrumentState& GetInstrument(uint32_t instrument_index) noexcept {

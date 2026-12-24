@@ -44,7 +44,7 @@ struct VoiceParams {
   float bit_crusher_range = kMaxBitCrusherRange;
   float bit_crusher_increment = 1.0f;
 
-  float distortion_amount = 0.0f;
+  float distortion_mix = 0.0f;
   float distortion_drive = 1.0f;
 
   float gain = 1.0f;
@@ -82,7 +82,8 @@ struct InstrumentParams {
   uint32_t first_slice_index = kInvalidIndex;
   uint32_t first_voice_index = kInvalidIndex;
 
-  uint32_t voice_count = 8;
+  uint32_t voice_count = 0;
+  uint32_t voice_start_count = 0;  // for round-robin voice stealing
 
   float output_samples[kStereoChannelCount * kMaxBlockFrameCount] = {};  // of all voices
   int32_t output_frame_count = 0;  // of the output samples in the current block
@@ -91,6 +92,12 @@ struct InstrumentParams {
   int32_t remaining_tail_frame_count = 0;  // of the output after the current block
 
   bool should_retrigger = false;
+
+  void UpdatePitchIncrements(float sample_rate) noexcept {
+    voice_params.osc_increment =
+        std::pow(2.0f, osc_pitch_shift + pitch_shift) * kReferenceFreq / sample_rate;
+    voice_params.slice_increment = std::pow(2.0f, pitch_shift) / sample_rate;
+  }
 };
 
 }  // namespace barely

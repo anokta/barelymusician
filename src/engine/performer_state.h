@@ -53,7 +53,10 @@ struct TaskState {
   // Denotes whether the task is active or not.
   bool is_active = false;
 
-  [[nodiscard]] double GetEndPosition() const noexcept { return position + duration; }
+  [[nodiscard]] double GetEndPosition() const noexcept {
+    const double end_position = position + duration;
+    return (end_position > position) ? end_position : std::nextafter(position, DBL_MAX);
+  }
 
   [[nodiscard]] bool IsActiveBefore(const TaskState& other) const noexcept {
     const double end_position = GetEndPosition();

@@ -2,7 +2,6 @@
 
 #include <array>
 #include <cassert>
-#include <span>
 
 namespace barely::vst {
 
@@ -20,11 +19,8 @@ const std::array<RangeParameter, BarelyInstrumentControlType_kCount> kParams = {
 [[nodiscard]] Steinberg::int32 GetPrecision(BarelyInstrumentControlType type) noexcept {
   switch (type) {
     case BarelyInstrumentControlType_kOscMode:
-      [[fallthrough]];
     case BarelyInstrumentControlType_kSliceMode:
-      [[fallthrough]];
     case BarelyInstrumentControlType_kRetrigger:
-      [[fallthrough]];
     case BarelyInstrumentControlType_kVoiceCount:
       return 0;
     default:

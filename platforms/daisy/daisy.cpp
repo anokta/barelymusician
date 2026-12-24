@@ -2,7 +2,6 @@
 
 #include <algorithm>
 #include <array>
-#include <optional>
 
 #include "daisy_pod.h"
 
@@ -46,7 +45,7 @@ Instrument g_instrument = {};
 float g_osc_shape = 0.0f;
 std::array<float, kChannelCount * kFrameCount> g_output_samples;
 
-void AudioCallback(AudioHandle::InputBuffer in, AudioHandle::OutputBuffer out, size_t size) {
+void AudioCallback(AudioHandle::InputBuffer /*in*/, AudioHandle::OutputBuffer out, size_t size) {
   // Update controls.
   g_hw.ProcessAllControls();
   if (const auto increment = g_hw.encoder.Increment(); increment != 0) {
@@ -70,7 +69,7 @@ void AudioCallback(AudioHandle::InputBuffer in, AudioHandle::OutputBuffer out, s
 
 }  // namespace
 
-int main(void) {
+int main() {
   // Initialize the Daisy hardware.
   g_hw.Init();
   g_hw.SetAudioSampleRate(SaiHandle::Config::SampleRate::SAI_48KHZ);

@@ -1,7 +1,5 @@
 #include "vst/processor.h"
 
-#include <algorithm>
-
 #include "base/source/fstreamer.h"
 #include "pluginterfaces/base/funknown.h"
 #include "pluginterfaces/vst/ivstevents.h"
@@ -72,9 +70,9 @@ Steinberg::tresult PLUGIN_API Processor::process(Steinberg::Vst::ProcessData& da
         Steinberg::int32 sample_offset = 0;
         double value = 0.0;
         if (param_queue->getPoint(queue_index, sample_offset, value) == Steinberg::kResultTrue) {
-          const float plainValue = Controller::ToPlainControlValue(type, value);
-          instrument_.SetControl(type, plainValue);
-          controls_[param_queue->getParameterId()] = plainValue;
+          const float plain_value = Controller::ToPlainControlValue(type, value);
+          instrument_.SetControl(type, plain_value);
+          controls_[param_queue->getParameterId()] = plain_value;
         }
       }
     }

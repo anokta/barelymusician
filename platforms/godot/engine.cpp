@@ -36,6 +36,11 @@ using ::godot::Ref;
 using ::godot::SceneTree;
 using ::godot::Variant;
 
+#define BARELY_ADD_GODOT_ENGINE_CONTROL_PROPERTY(Name, name, options)                             \
+  ADD_PROPERTY(                                                                                   \
+      PropertyInfo(Variant::FLOAT, #name, PropertyHint::PROPERTY_HINT_RANGE,                      \
+                   GetRangeHint(kEngineControlRanges[BarelyEngineControlType_k##Name], options)), \
+      BARELY_STR(set_##name), BARELY_STR(get_##name))
 #define BARELY_BIND_GODOT_ENGINE_CONTROL(Name, name, ...)                                   \
   ClassDB::bind_method(D_METHOD(BARELY_STR(set_##name), #name), &BarelyEngine::set_##name); \
   ClassDB::bind_method(D_METHOD(BARELY_STR(get_##name)), &BarelyEngine::get_##name);
@@ -175,81 +180,38 @@ void BarelyEngine::_bind_methods() {
 
   ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "speed"), "set_speed", "get_speed");
 
-  ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "gain", PropertyHint::PROPERTY_HINT_RANGE, "0,1,0.01"),
-               "set_gain", "get_gain");
+  BARELY_ADD_GODOT_ENGINE_CONTROL_PROPERTY(Gain, gain, ",0.01");
 
   ADD_GROUP("Compressor", "");
-  ADD_PROPERTY(
-      PropertyInfo(Variant::FLOAT, "comp_mix", PropertyHint::PROPERTY_HINT_RANGE, "0,1,0.01"),
-      "set_comp_mix", "get_comp_mix");
-  ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "comp_attack", PropertyHint::PROPERTY_HINT_RANGE,
-                            "0,8,0.01,suffix:s"),
-               "set_comp_attack", "get_comp_attack");
-  ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "comp_release", PropertyHint::PROPERTY_HINT_RANGE,
-                            "0,8,0.01,suffix:s"),
-               "set_comp_release", "get_comp_release");
-  ADD_PROPERTY(
-      PropertyInfo(Variant::FLOAT, "comp_threshold", PropertyHint::PROPERTY_HINT_RANGE, "0,1,0.01"),
-      "set_comp_threshold", "get_comp_threshold");
-  ADD_PROPERTY(
-      PropertyInfo(Variant::FLOAT, "comp_ratio", PropertyHint::PROPERTY_HINT_RANGE, "0,1,0.01"),
-      "set_comp_ratio", "get_comp_ratio");
+  BARELY_ADD_GODOT_ENGINE_CONTROL_PROPERTY(CompMix, comp_mix, ",0.01");
+  BARELY_ADD_GODOT_ENGINE_CONTROL_PROPERTY(CompAttack, comp_attack, ",0.01,suffix:s");
+  BARELY_ADD_GODOT_ENGINE_CONTROL_PROPERTY(CompRelease, comp_release, ",0.01,suffix:s");
+  BARELY_ADD_GODOT_ENGINE_CONTROL_PROPERTY(CompThreshold, comp_threshold, ",0.01");
+  BARELY_ADD_GODOT_ENGINE_CONTROL_PROPERTY(CompRatio, comp_ratio, ",0.01");
 
   ADD_GROUP("Delay", "");
-  ADD_PROPERTY(
-      PropertyInfo(Variant::FLOAT, "delay_mix", PropertyHint::PROPERTY_HINT_RANGE, "0,1,0.01"),
-      "set_delay_mix", "get_delay_mix");
-  ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "delay_time", PropertyHint::PROPERTY_HINT_RANGE,
-                            "0,4,0.01,suffix:s"),
-               "set_delay_time", "get_delay_time");
-  ADD_PROPERTY(
-      PropertyInfo(Variant::FLOAT, "delay_feedback", PropertyHint::PROPERTY_HINT_RANGE, "0,1,0.01"),
-      "set_delay_feedback", "get_delay_feedback");
-  ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "delay_lpf_cutoff", PropertyHint::PROPERTY_HINT_RANGE,
-                            "0,1,0.01"),
-               "set_delay_lpf_cutoff", "get_delay_lpf_cutoff");
-  ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "delay_hpf_cutoff", PropertyHint::PROPERTY_HINT_RANGE,
-                            "0,1,0.01"),
-               "set_delay_hpf_cutoff", "get_delay_hpf_cutoff");
-  ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "delay_ping_pong", PropertyHint::PROPERTY_HINT_RANGE,
-                            "0,1,0.01"),
-               "set_delay_ping_pong", "get_delay_ping_pong");
-  ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "delay_reverb_send", PropertyHint::PROPERTY_HINT_RANGE,
-                            "0,2,0.01"),
-               "set_delay_reverb_send", "get_delay_reverb_send");
+  BARELY_ADD_GODOT_ENGINE_CONTROL_PROPERTY(DelayMix, delay_mix, ",0.01");
+  BARELY_ADD_GODOT_ENGINE_CONTROL_PROPERTY(DelayTime, delay_time, ",0.01,suffix:s");
+  BARELY_ADD_GODOT_ENGINE_CONTROL_PROPERTY(DelayFeedback, delay_feedback, ",0.01");
+  BARELY_ADD_GODOT_ENGINE_CONTROL_PROPERTY(DelayLpfCutoff, delay_lpf_cutoff, ",0.01");
+  BARELY_ADD_GODOT_ENGINE_CONTROL_PROPERTY(DelayHpfCutoff, delay_hpf_cutoff, ",0.01");
+  BARELY_ADD_GODOT_ENGINE_CONTROL_PROPERTY(DelayPingPong, delay_ping_pong, ",0.01");
+  BARELY_ADD_GODOT_ENGINE_CONTROL_PROPERTY(DelayReverbSend, delay_reverb_send, ",0.01");
 
   ADD_GROUP("Reverb", "");
-  ADD_PROPERTY(
-      PropertyInfo(Variant::FLOAT, "reverb_mix", PropertyHint::PROPERTY_HINT_RANGE, "0,1,0.01"),
-      "set_reverb_mix", "get_reverb_mix");
-  ADD_PROPERTY(
-      PropertyInfo(Variant::FLOAT, "reverb_damping", PropertyHint::PROPERTY_HINT_RANGE, "0,1,0.01"),
-      "set_reverb_damping", "get_reverb_damping");
-  ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "reverb_room_size", PropertyHint::PROPERTY_HINT_RANGE,
-                            "0,1,0.01"),
-               "set_reverb_room_size", "get_reverb_room_size");
-  ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "reverb_stereo_width",
-                            PropertyHint::PROPERTY_HINT_RANGE, "0,1,0.01"),
-               "set_reverb_stereo_width", "get_reverb_stereo_width");
+  BARELY_ADD_GODOT_ENGINE_CONTROL_PROPERTY(ReverbMix, reverb_mix, ",0.01");
+  BARELY_ADD_GODOT_ENGINE_CONTROL_PROPERTY(ReverbDamping, reverb_damping, ",0.01");
+  BARELY_ADD_GODOT_ENGINE_CONTROL_PROPERTY(ReverbRoomSize, reverb_room_size, ",0.01");
+  BARELY_ADD_GODOT_ENGINE_CONTROL_PROPERTY(ReverbStereoWidth, reverb_stereo_width, ",0.01");
   ADD_PROPERTY(PropertyInfo(Variant::BOOL, "reverb_freeze"), "set_reverb_freeze",
                "get_reverb_freeze");
 
   ADD_GROUP("Sidechain", "");
-  ADD_PROPERTY(
-      PropertyInfo(Variant::FLOAT, "sidechain_mix", PropertyHint::PROPERTY_HINT_RANGE, "0,1,0.01"),
-      "set_sidechain_mix", "get_sidechain_mix");
-  ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "sidechain_attack", PropertyHint::PROPERTY_HINT_RANGE,
-                            "0,8,0.01,suffix:s"),
-               "set_sidechain_attack", "get_sidechain_attack");
-  ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "sidechain_release", PropertyHint::PROPERTY_HINT_RANGE,
-                            "0,8,0.01,suffix:s"),
-               "set_sidechain_release", "get_sidechain_release");
-  ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "sidechain_threshold",
-                            PropertyHint::PROPERTY_HINT_RANGE, "0,1,0.01"),
-               "set_sidechain_threshold", "get_sidechain_threshold");
-  ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "sidechain_ratio", PropertyHint::PROPERTY_HINT_RANGE,
-                            "0,1,0.01"),
-               "set_sidechain_ratio", "get_sidechain_ratio");
+  BARELY_ADD_GODOT_ENGINE_CONTROL_PROPERTY(SidechainMix, sidechain_mix, ",0.01");
+  BARELY_ADD_GODOT_ENGINE_CONTROL_PROPERTY(SidechainAttack, sidechain_attack, ",0.01,suffix:s");
+  BARELY_ADD_GODOT_ENGINE_CONTROL_PROPERTY(SidechainRelease, sidechain_release, ",0.01,suffix:s");
+  BARELY_ADD_GODOT_ENGINE_CONTROL_PROPERTY(SidechainThreshold, sidechain_threshold, ",0.01");
+  BARELY_ADD_GODOT_ENGINE_CONTROL_PROPERTY(SidechainRatio, sidechain_ratio, ",0.01");
 }
 
 }  // namespace barely::godot

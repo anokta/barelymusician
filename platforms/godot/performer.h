@@ -34,7 +34,7 @@ class BarelyTaskResource : public ::godot::Resource {
 class BarelyPerformer : public ::godot::Node {
  public:
   BarelyPerformer();
-  ~BarelyPerformer();
+  ~BarelyPerformer() override;
 
   void set_loop_begin_position(double position);
   void set_loop_length(double length);

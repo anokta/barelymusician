@@ -4,12 +4,13 @@
 #include <barelymusician.h>
 
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <cstdint>
 
 #include "core/constants.h"
+#include "core/control.h"
 #include "core/pool.h"
-#include "core/rng.h"
 #include "dsp/distortion.h"
 #include "dsp/sample_generators.h"
 #include "dsp/tone_filter.h"
@@ -32,7 +33,7 @@ class InstrumentProcessor {
   void SetNoteOn(uint32_t instrument_index, float pitch) noexcept;
   void SetSampleData(uint32_t instrument_index, uint32_t first_slice_index) noexcept;
 
-  void Init(uint32_t instrument_index) const noexcept {
+  void Init(uint32_t instrument_index) noexcept {
     InstrumentParams& instrument_params = engine_.instrument_params[instrument_index];
     uint32_t voice_index = instrument_params.first_voice_index;
     while (voice_index != kInvalidIndex) {
@@ -44,10 +45,10 @@ class InstrumentProcessor {
       voice_index = next_voice_index;
     }
     instrument_params = {};
-    instrument_params.adr.SetRelease(engine_.sample_rate, 0.0f);
-    instrument_params.voice_params.osc_increment = kReferenceFreq / engine_.sample_rate;
-    instrument_params.voice_params.slice_increment = 1.0f / engine_.sample_rate;
-    instrument_params.voice_params.filter_params.SetCutoff(engine_.sample_rate, 1.0f);
+    for (int i = 0; i < BarelyInstrumentControlType_kCount; ++i) {
+      const auto type = static_cast<BarelyInstrumentControlType>(i);
+      SetControl(instrument_index, type, kInstrumentControls[type].default_value);
+    }
   }
 
   void Shutdown(uint32_t instrument_index) const noexcept {
@@ -62,7 +63,7 @@ class InstrumentProcessor {
     }
   }
 
-  void ApproachAllInstruments(int32_t frame) noexcept {
+  void ApproachAllInstruments(int32_t frame) const noexcept {
     for (uint32_t i = 0; i < engine_.output_instrument_count; ++i) {
       auto& params = engine_.instrument_params[engine_.output_instrument_indices[i]];
       if (frame < params.output_frame_count && params.remaining_smoothing_frame_count > 0) {
@@ -152,6 +153,18 @@ class InstrumentProcessor {
  private:
   [[nodiscard]] uint32_t AcquireVoice(InstrumentParams& params, float pitch) noexcept;
 
+  [[nodiscard]] uint32_t FindVoice(const InstrumentParams& params, float pitch) const noexcept {
+    uint32_t voice_index = params.first_voice_index;
+    while (voice_index != kInvalidIndex) {
+      const auto& voice = engine_.GetVoice(voice_index);
+      if (voice.pitch == pitch && voice.envelope.IsOn()) {
+        return voice_index;
+      }
+      voice_index = voice.next_voice_index;
+    }
+    return kInvalidIndex;
+  }
+
   void ReleaseVoice(VoiceState& voice, InstrumentParams& params) noexcept {
     if (voice.prev_voice_index != kInvalidIndex) {
       engine_.GetVoice(voice.prev_voice_index).next_voice_index = voice.next_voice_index;
@@ -219,7 +232,7 @@ class InstrumentProcessor {
   void ProcessVoiceFrame(VoiceState& voice, const InstrumentParams& instrument_params,
                          const SliceState* slice,
                          float instrument_frame[kStereoChannelCount]) noexcept {
-    if (voice.stop_on_slice_end &&
+    if (voice.is_note_off_pending &&
         (slice == nullptr || instrument_params.slice_mode != BarelySliceMode_kOnce)) {
       voice.envelope.Stop(instrument_params.adr, voice.params.sustain);
     } else if (instrument_params.slice_mode == BarelySliceMode_kOnce && slice != nullptr &&
@@ -291,7 +304,7 @@ class InstrumentProcessor {
 
     output = voice.bit_crusher.Next(output, voice.params.bit_crusher_range,
                                     voice.params.bit_crusher_increment);
-    output = Distortion(output, voice.params.distortion_amount, voice.params.distortion_drive);
+    output = Distortion(output, voice.params.distortion_mix, voice.params.distortion_drive);
     output = voice.filter.Next(output, voice.params.filter_params);
 
     output *= voice.params.gain;

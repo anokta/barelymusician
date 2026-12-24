@@ -3,9 +3,11 @@
 
 #include <barelymusician.h>
 
+#include <array>
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
+#include <utility>
 
 #include "godot_cpp/classes/audio_frame.hpp"
 #include "godot_cpp/classes/audio_server.hpp"
@@ -17,6 +19,7 @@
 #include "godot_cpp/classes/object.hpp"
 #include "godot_cpp/classes/ref.hpp"
 #include "godot_cpp/classes/wrapped.hpp"
+#include "godot_cpp/variant/string.hpp"
 
 namespace barely::godot {
 
@@ -59,6 +62,18 @@ namespace barely::godot {
                             static_cast<float>(name##_));             \
   }                                                                   \
   type get_##name() const { return name##_; }
+
+#define BARELY_GODOT_CONTROL_RANGE(EnumType, Name, Default, Min, Max, Label) \
+  std::pair{static_cast<float>(Min), static_cast<float>(Max)},
+inline constexpr std::array kEngineControlRanges = {
+    BARELY_ENGINE_CONTROL_TYPES(EngineControlType, BARELY_GODOT_CONTROL_RANGE)};
+inline constexpr std::array kInstrumentControlRanges = {
+    BARELY_INSTRUMENT_CONTROL_TYPES(InstrumentControlType, BARELY_GODOT_CONTROL_RANGE)};
+#undef BARELY_GODOT_CONTROL_RANGE
+
+inline ::godot::String GetRangeHint(std::pair<float, float> range, const char* options) {
+  return ::godot::String::num(range.first) + "," + ::godot::String::num(range.second) + options;
+}
 
 class BarelyAudioStreamPlayback : public ::godot::AudioStreamPlaybackResampled {
  public:
@@ -107,7 +122,7 @@ class BarelyEngine : public ::godot::Object {
   static BarelyEngine* get_singleton() { return singleton_; }
 
   BarelyEngine();
-  ~BarelyEngine();
+  ~BarelyEngine() override;
 
   double get_speed() { return speed_; }
   double get_timestamp();

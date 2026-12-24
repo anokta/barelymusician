@@ -14,8 +14,8 @@ namespace barely {
 
 struct ChorusParams {
   float mix = 0.0f;
-  float depth = 0.5f;  // normalized
-  float rate = 1.0f;   // hertz
+  float depth = 0.0f;  // normalized
+  float rate = 0.0f;   // hertz
 
   void Approach(const ChorusParams& params, float coeff) noexcept {
     ApproachValue(mix, params.mix, coeff);
@@ -27,7 +27,6 @@ struct ChorusParams {
 // Stereo chorus with a short delay line per channel that are modulated in opposite phases.
 class Chorus {
  public:
-  Chorus() noexcept = default;
   Chorus(Arena& arena, float sample_rate) noexcept
       : frame_count_(  // +1 for the frame being written, and +1 for rounding of the longest delay
             static_cast<int32_t>(std::ceil((kDelaySeconds + kMaxDepthSeconds) * sample_rate)) + 2),

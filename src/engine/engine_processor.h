@@ -7,16 +7,19 @@
 #include <array>
 #include <atomic>
 #include <cassert>
-#include <cmath>
+#include <cstdint>
+#include <variant>
 
 #include "core/constants.h"
 #include "core/control.h"
 #include "core/decibels.h"
 #include "core/denormal_guard.h"
+#include "core/time.h"
 #include "dsp/compressor.h"
 #include "dsp/delay_filter.h"
 #include "dsp/distortion.h"
 #include "dsp/one_pole_filter.h"
+#include "dsp/reverb.h"
 #include "dsp/sidechain.h"
 #include "engine/cmd.h"
 #include "engine/engine_state.h"
@@ -28,15 +31,15 @@ class EngineProcessor {
  public:
   explicit EngineProcessor(EngineState& engine) noexcept
       : engine_(engine), instrument_processor_(engine_) {
-    engine_.target_params.delay_params.lpf_coeff =
-        GetFilterCoeff(engine_.sample_rate, GetFrequency(1.0f, 0.5f * engine_.sample_rate));
-    engine_.target_params.delay_params.hpf_coeff =
-        GetFilterCoeff(engine_.sample_rate, GetFrequency(0.0f, 0.5f * engine_.sample_rate));
-    engine_.current_params.delay_params.lpf_coeff = engine_.target_params.delay_params.lpf_coeff;
-    engine_.current_params.delay_params.hpf_coeff = engine_.target_params.delay_params.hpf_coeff;
+    for (int i = 0; i < BarelyEngineControlType_kCount; ++i) {
+      const auto type = static_cast<BarelyEngineControlType>(i);
+      SetControl(type, kEngineControls[type].default_value);
+    }
+    engine_.current_params = engine_.target_params;
+    engine_.remaining_smoothing_frame_count = 0;
   }
 
-  void Process(float* output_samples, int output_channel_count, int output_frame_count,
+  void Process(float* output_samples, int32_t output_channel_count, int32_t output_frame_count,
                double timestamp) noexcept {
     assert(output_samples != nullptr);
     assert(output_channel_count > 0);
@@ -48,14 +51,14 @@ class EngineProcessor {
 
     const int64_t process_frame = SecondsToFrames(engine_.sample_rate, timestamp);
     const int64_t end_frame = process_frame + output_frame_count;
-    int current_frame = 0;
+    int32_t current_frame = 0;
 
     engine_.process_fence.store(true);
 
     // Process *all* commands before the end sample.
     for (auto* cmd = engine_.cmd_queue.GetNext(end_frame); cmd;
          cmd = engine_.cmd_queue.GetNext(end_frame)) {
-      if (const int cmd_frame = static_cast<int>(cmd->first - process_frame);
+      if (const int32_t cmd_frame = static_cast<int32_t>(cmd->first - process_frame);
           current_frame < cmd_frame) {
         ProcessSamples(&output_samples[current_frame * output_channel_count], output_channel_count,
                        cmd_frame - current_frame);
@@ -82,10 +85,10 @@ class EngineProcessor {
         engine_.target_params.comp_params.mix = value;
         break;
       case BarelyEngineControlType_kCompAttack:
-        engine_.comp.SetAttack(value, engine_.sample_rate);
+        engine_.comp.SetAttack(engine_.sample_rate, value);
         break;
       case BarelyEngineControlType_kCompRelease:
-        engine_.comp.SetRelease(value, engine_.sample_rate);
+        engine_.comp.SetRelease(engine_.sample_rate, value);
         break;
       case BarelyEngineControlType_kCompThreshold:
         engine_.target_params.comp_params.threshold_db = AmplitudeToDecibels(value * value);
@@ -136,10 +139,10 @@ class EngineProcessor {
         engine_.target_params.sidechain_params.mix = value;
         break;
       case BarelyEngineControlType_kSidechainAttack:
-        engine_.sidechain.SetAttack(value, engine_.sample_rate);
+        engine_.sidechain.SetAttack(engine_.sample_rate, value);
         break;
       case BarelyEngineControlType_kSidechainRelease:
-        engine_.sidechain.SetRelease(value, engine_.sample_rate);
+        engine_.sidechain.SetRelease(engine_.sample_rate, value);
         break;
       case BarelyEngineControlType_kSidechainThreshold:
         engine_.target_params.sidechain_params.threshold_db = AmplitudeToDecibels(value * value);

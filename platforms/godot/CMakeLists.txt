@@ -9,10 +9,11 @@ FetchContent_Declare(
 if(EMSCRIPTEN)
   set(GODOTCPP_THREADS OFF CACHE BOOL "" FORCE)
 endif()
+set(GODOTCPP_SYSTEM_HEADERS ON CACHE BOOL "" FORCE)
 FetchContent_MakeAvailable(godotcpp)
 target_compile_options(
-  godot-cpp PUBLIC
-  -w
+  godot-cpp PRIVATE
+  $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-w>
 )
 
 set(CMAKE_FOLDER platforms)

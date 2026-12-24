@@ -13,13 +13,16 @@
 namespace barely {
 
 struct Control {
+  float default_value = 0.0f;
   float min_value = 0.0f;
   float max_value = 0.0f;
 
   constexpr Control() noexcept = default;
   template <typename ValueType>
-  constexpr Control(ValueType min_value, ValueType max_value) noexcept
-      : min_value(static_cast<float>(min_value)), max_value(static_cast<float>(max_value)) {
+  constexpr Control(ValueType default_value, ValueType min_value, ValueType max_value) noexcept
+      : default_value(static_cast<float>(default_value)),
+        min_value(static_cast<float>(min_value)),
+        max_value(static_cast<float>(max_value)) {
     static_assert(std::is_arithmetic_v<ValueType> || std::is_enum_v<ValueType>,
                   "ValueType is not supported");
   }
@@ -43,7 +46,7 @@ inline void ApproachValue(float& current_value, float target_value, float coeff)
   return std::min(kMinFilterFreq * std::pow(max_freq * kMinFreqInverse, cutoff), max_freq);
 }
 
-#define BARELY_DEFINE_CONTROL(EnumType, Name, Default, Min, Max, Label) Control(Min, Max),
+#define BARELY_DEFINE_CONTROL(EnumType, Name, Default, Min, Max, Label) Control(Default, Min, Max),
 inline constexpr std::array<Control, BarelyEngineControlType_kCount> kEngineControls = {
     BARELY_ENGINE_CONTROL_TYPES(EngineControlType, BARELY_DEFINE_CONTROL)};
 inline constexpr std::array<Control, BarelyInstrumentControlType_kCount> kInstrumentControls = {

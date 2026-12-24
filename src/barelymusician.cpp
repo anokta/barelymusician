@@ -1,7 +1,6 @@
 #include <barelymusician.h>
 
 #include <algorithm>
-#include <cassert>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
@@ -22,24 +21,6 @@ struct BarelyEngine {
 
   BarelyEngine(barely::Arena& arena, const BarelyEngineConfig& config) noexcept
       : state(arena, config), controller(state), processor(state) {}
-
-  [[nodiscard]] bool IsValidInstrument(uint32_t instrument_id) const noexcept {
-    const uint32_t instrument_index = state.GetIdIndex(instrument_id);
-    return state.instrument_pool.IsActive(instrument_index) &&
-           state.GetIdGeneration(instrument_id) == state.instrument_generations[instrument_index];
-  }
-
-  [[nodiscard]] bool IsValidPerformer(uint32_t performer_id) const noexcept {
-    const uint32_t performer_index = state.GetIdIndex(performer_id);
-    return state.performer_pool.IsActive(performer_index) &&
-           state.GetIdGeneration(performer_id) == state.performer_generations[performer_index];
-  }
-
-  [[nodiscard]] bool IsValidTask(uint32_t task_id) const noexcept {
-    const uint32_t task_index = state.GetIdIndex(task_id);
-    return state.task_pool.IsActive(task_index) &&
-           state.GetIdGeneration(task_id) == state.task_generations[task_index];
-  }
 };
 
 int32_t BarelyEngineConfig_GetRequiredSize(const BarelyEngineConfig* config) {
@@ -77,8 +58,7 @@ uint32_t BarelyEngine_CreateInstrument(BarelyEngine* engine) {
   if (engine != nullptr) {
     const uint32_t instrument_index = engine->controller.instrument_controller().Acquire();
     if (instrument_index != barely::kInvalidIndex) {
-      return engine->state.BuildId(instrument_index,
-                                   engine->state.instrument_generations[instrument_index]);
+      return engine->state.instrument_pool.GetId(instrument_index);
     }
   }
   return 0;
@@ -88,8 +68,7 @@ uint32_t BarelyEngine_CreatePerformer(BarelyEngine* engine) {
   if (engine != nullptr) {
     const uint32_t performer_index = engine->controller.performer_controller().Acquire();
     if (performer_index != barely::kInvalidIndex) {
-      return engine->state.BuildId(performer_index,
-                                   engine->state.performer_generations[performer_index]);
+      return engine->state.performer_pool.GetId(performer_index);
     }
   }
   return 0;
@@ -141,173 +120,171 @@ void BarelyEngine_Update(BarelyEngine* engine, double timestamp) {
 }
 
 void BarelyInstrument_Destroy(BarelyEngine* engine, uint32_t instrument_id) {
-  if (engine != nullptr && engine->IsValidInstrument(instrument_id)) {
-    const uint32_t instrument_index = engine->state.GetIdIndex(instrument_id);
-    engine->controller.instrument_controller().Release(instrument_index);
-    engine->state.instrument_generations[instrument_index] =
-        engine->state.GetNextIdGeneration(engine->state.instrument_generations[instrument_index]);
+  if (engine != nullptr && engine->state.instrument_pool.IsValid(instrument_id)) {
+    engine->controller.instrument_controller().Release(
+        engine->state.instrument_pool.GetIndex(instrument_id));
   }
 }
 
 void BarelyInstrument_SetControl(BarelyEngine* engine, uint32_t instrument_id,
                                  BarelyInstrumentControlType type, float value) {
-  if (engine != nullptr && engine->IsValidInstrument(instrument_id) &&
+  if (engine != nullptr && engine->state.instrument_pool.IsValid(instrument_id) &&
       type < BarelyInstrumentControlType_kCount) {
-    engine->controller.instrument_controller().SetControl(engine->state.GetIdIndex(instrument_id),
-                                                          type, value);
+    engine->controller.instrument_controller().SetControl(
+        engine->state.instrument_pool.GetIndex(instrument_id), type, value);
   }
 }
 
 void BarelyInstrument_SetNoteControl(BarelyEngine* engine, uint32_t instrument_id, float pitch,
                                      BarelyNoteControlType type, float value) {
-  if (engine != nullptr && engine->IsValidInstrument(instrument_id) &&
+  if (engine != nullptr && engine->state.instrument_pool.IsValid(instrument_id) &&
       type < BarelyNoteControlType_kCount) {
     engine->controller.instrument_controller().SetNoteControl(
-        engine->state.GetIdIndex(instrument_id), pitch, type, value);
+        engine->state.instrument_pool.GetIndex(instrument_id), pitch, type, value);
   }
 }
 
 void BarelyInstrument_SetNoteOff(BarelyEngine* engine, uint32_t instrument_id, float pitch) {
-  if (engine != nullptr && engine->IsValidInstrument(instrument_id)) {
-    engine->controller.instrument_controller().SetNoteOff(engine->state.GetIdIndex(instrument_id),
-                                                          pitch);
+  if (engine != nullptr && engine->state.instrument_pool.IsValid(instrument_id)) {
+    engine->controller.instrument_controller().SetNoteOff(
+        engine->state.instrument_pool.GetIndex(instrument_id), pitch);
   }
 }
 
 void BarelyInstrument_SetNoteOn(BarelyEngine* engine, uint32_t instrument_id, float pitch) {
-  if (engine != nullptr && engine->IsValidInstrument(instrument_id)) {
-    engine->controller.instrument_controller().SetNoteOn(engine->state.GetIdIndex(instrument_id),
-                                                         pitch);
+  if (engine != nullptr && engine->state.instrument_pool.IsValid(instrument_id)) {
+    engine->controller.instrument_controller().SetNoteOn(
+        engine->state.instrument_pool.GetIndex(instrument_id), pitch);
   }
 }
 
 void BarelyInstrument_SetSampleData(BarelyEngine* engine, uint32_t instrument_id,
                                     const BarelySlice* slices, int32_t slice_count) {
-  if (engine != nullptr && engine->IsValidInstrument(instrument_id) && slice_count >= 0 &&
-      (slices != nullptr || slice_count == 0)) {
+  if (engine != nullptr && engine->state.instrument_pool.IsValid(instrument_id) &&
+      slice_count >= 0 && (slices != nullptr || slice_count == 0)) {
     engine->controller.instrument_controller().SetSampleData(
-        engine->state.GetIdIndex(instrument_id), slices, slice_count);
+        engine->state.instrument_pool.GetIndex(instrument_id), slices, slice_count);
   }
 }
 
 uint32_t BarelyPerformer_CreateTask(BarelyEngine* engine, uint32_t performer_id, double position,
                                     double duration, int32_t priority, BarelyTaskCallback callback,
                                     void* user_data) {
-  if (engine != nullptr && engine->IsValidPerformer(performer_id)) {
+  if (engine != nullptr && engine->state.performer_pool.IsValid(performer_id)) {
     const uint32_t task_index = engine->controller.performer_controller().AcquireTask(
-        engine->state.GetIdIndex(performer_id), position, duration, priority, callback, user_data);
+        engine->state.performer_pool.GetIndex(performer_id), position, duration, priority, callback,
+        user_data);
     if (task_index != barely::kInvalidIndex) {
-      return engine->state.BuildId(task_index, engine->state.task_generations[task_index]);
+      return engine->state.task_pool.GetId(task_index);
     }
   }
   return 0;
 }
 
 void BarelyPerformer_Destroy(BarelyEngine* engine, uint32_t performer_id) {
-  if (engine != nullptr && engine->IsValidPerformer(performer_id)) {
-    const uint32_t performer_index = engine->state.GetIdIndex(performer_id);
-    engine->state.performer_generations[performer_index] =
-        engine->state.GetNextIdGeneration(engine->state.performer_generations[performer_index]);
-    engine->controller.performer_controller().Release(performer_index);
+  if (engine != nullptr && engine->state.performer_pool.IsValid(performer_id)) {
+    engine->controller.performer_controller().Release(
+        engine->state.performer_pool.GetIndex(performer_id));
   }
 }
 
 double BarelyPerformer_GetPosition(const BarelyEngine* engine, uint32_t performer_id) {
-  return (engine != nullptr && engine->IsValidPerformer(performer_id))
-             ? engine->state.GetPerformer(engine->state.GetIdIndex(performer_id)).position
+  return (engine != nullptr && engine->state.performer_pool.IsValid(performer_id))
+             ? engine->state.GetPerformer(engine->state.performer_pool.GetIndex(performer_id))
+                   .position
              : 0.0;
 }
 
 void BarelyPerformer_SetLoopBeginPosition(BarelyEngine* engine, uint32_t performer_id,
                                           double loop_begin_position) {
-  if (engine != nullptr && engine->IsValidPerformer(performer_id)) {
+  if (engine != nullptr && engine->state.performer_pool.IsValid(performer_id)) {
     engine->controller.performer_controller().SetLoopBeginPosition(
-        engine->state.GetIdIndex(performer_id), loop_begin_position);
+        engine->state.performer_pool.GetIndex(performer_id), loop_begin_position);
   }
 }
 
 void BarelyPerformer_SetLoopLength(BarelyEngine* engine, uint32_t performer_id,
                                    double loop_length) {
-  if (engine != nullptr && engine->IsValidPerformer(performer_id)) {
-    engine->controller.performer_controller().SetLoopLength(engine->state.GetIdIndex(performer_id),
-                                                            loop_length);
+  if (engine != nullptr && engine->state.performer_pool.IsValid(performer_id)) {
+    engine->controller.performer_controller().SetLoopLength(
+        engine->state.performer_pool.GetIndex(performer_id), loop_length);
   }
 }
 
 void BarelyPerformer_SetLooping(BarelyEngine* engine, uint32_t performer_id, bool is_looping) {
-  if (engine != nullptr && engine->IsValidPerformer(performer_id)) {
-    engine->controller.performer_controller().SetLooping(engine->state.GetIdIndex(performer_id),
-                                                         is_looping);
+  if (engine != nullptr && engine->state.performer_pool.IsValid(performer_id)) {
+    engine->controller.performer_controller().SetLooping(
+        engine->state.performer_pool.GetIndex(performer_id), is_looping);
   }
 }
 
 void BarelyPerformer_SetPosition(BarelyEngine* engine, uint32_t performer_id, double position) {
-  if (engine != nullptr && engine->IsValidPerformer(performer_id)) {
-    engine->controller.performer_controller().SetPosition(engine->state.GetIdIndex(performer_id),
-                                                          position);
+  if (engine != nullptr && engine->state.performer_pool.IsValid(performer_id)) {
+    engine->controller.performer_controller().SetPosition(
+        engine->state.performer_pool.GetIndex(performer_id), position);
   }
 }
 
 void BarelyPerformer_SetSpeed(BarelyEngine* engine, uint32_t performer_id, double speed) {
-  if (engine != nullptr && engine->IsValidPerformer(performer_id)) {
-    engine->controller.performer_controller().SetSpeed(engine->state.GetIdIndex(performer_id),
-                                                       speed);
+  if (engine != nullptr && engine->state.performer_pool.IsValid(performer_id)) {
+    engine->controller.performer_controller().SetSpeed(
+        engine->state.performer_pool.GetIndex(performer_id), speed);
   }
 }
 
 void BarelyPerformer_Start(BarelyEngine* engine, uint32_t performer_id) {
-  if (engine != nullptr && engine->IsValidPerformer(performer_id)) {
-    engine->controller.performer_controller().Start(engine->state.GetIdIndex(performer_id));
+  if (engine != nullptr && engine->state.performer_pool.IsValid(performer_id)) {
+    engine->controller.performer_controller().Start(
+        engine->state.performer_pool.GetIndex(performer_id));
   }
 }
 
 void BarelyPerformer_Stop(BarelyEngine* engine, uint32_t performer_id) {
-  if (engine != nullptr && engine->IsValidPerformer(performer_id)) {
-    engine->controller.performer_controller().Stop(engine->state.GetIdIndex(performer_id));
+  if (engine != nullptr && engine->state.performer_pool.IsValid(performer_id)) {
+    engine->controller.performer_controller().Stop(
+        engine->state.performer_pool.GetIndex(performer_id));
   }
 }
 
 void BarelyTask_Destroy(BarelyEngine* engine, uint32_t task_id) {
-  if (engine != nullptr && engine->IsValidTask(task_id)) {
-    const uint32_t task_index = engine->state.GetIdIndex(task_id);
-    engine->state.task_generations[task_index] =
-        engine->state.GetNextIdGeneration(engine->state.task_generations[task_index]);
-    engine->controller.performer_controller().ReleaseTask(task_index);
+  if (engine != nullptr && engine->state.task_pool.IsValid(task_id)) {
+    engine->controller.performer_controller().ReleaseTask(
+        engine->state.task_pool.GetIndex(task_id));
   }
 }
 
 bool BarelyTask_IsActive(const BarelyEngine* engine, uint32_t task_id) {
-  if (engine != nullptr && engine->IsValidTask(task_id)) {
-    return engine->state.GetTask(engine->state.GetIdIndex(task_id)).is_active;
+  if (engine != nullptr && engine->state.task_pool.IsValid(task_id)) {
+    return engine->state.GetTask(engine->state.task_pool.GetIndex(task_id)).is_active;
   }
   return false;
 }
 
 void BarelyTask_SetCallback(BarelyEngine* engine, uint32_t task_id, BarelyTaskCallback callback,
                             void* user_data) {
-  if (engine != nullptr && engine->IsValidTask(task_id)) {
-    engine->controller.performer_controller().SetTaskCallback(engine->state.GetIdIndex(task_id),
-                                                              callback, user_data);
+  if (engine != nullptr && engine->state.task_pool.IsValid(task_id)) {
+    engine->controller.performer_controller().SetTaskCallback(
+        engine->state.task_pool.GetIndex(task_id), callback, user_data);
   }
 }
 
 void BarelyTask_SetDuration(BarelyEngine* engine, uint32_t task_id, double duration) {
-  if (engine != nullptr && engine->IsValidTask(task_id)) {
-    engine->controller.performer_controller().SetTaskDuration(engine->state.GetIdIndex(task_id),
-                                                              duration);
+  if (engine != nullptr && engine->state.task_pool.IsValid(task_id)) {
+    engine->controller.performer_controller().SetTaskDuration(
+        engine->state.task_pool.GetIndex(task_id), duration);
   }
 }
 
 void BarelyTask_SetPosition(BarelyEngine* engine, uint32_t task_id, double position) {
-  if (engine != nullptr && engine->IsValidTask(task_id)) {
-    engine->controller.performer_controller().SetTaskPosition(engine->state.GetIdIndex(task_id),
-                                                              position);
+  if (engine != nullptr && engine->state.task_pool.IsValid(task_id)) {
+    engine->controller.performer_controller().SetTaskPosition(
+        engine->state.task_pool.GetIndex(task_id), position);
   }
 }
 
 void BarelyTask_SetPriority(BarelyEngine* engine, uint32_t task_id, int32_t priority) {
-  if (engine != nullptr && engine->IsValidTask(task_id)) {
-    engine->controller.performer_controller().SetTaskPriority(engine->state.GetIdIndex(task_id),
-                                                              priority);
+  if (engine != nullptr && engine->state.task_pool.IsValid(task_id)) {
+    engine->controller.performer_controller().SetTaskPriority(
+        engine->state.task_pool.GetIndex(task_id), priority);
   }
 }

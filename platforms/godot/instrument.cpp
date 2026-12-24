@@ -65,48 +65,43 @@ void ReadSamples(const uint8_t* bytes, int byte_count, int channel_count, float 
   BarelyInstrument_SetControl(BarelyEngine::get_singleton()->get(), state_.get_instrument_id(), \
                               BarelyInstrumentControlType_k##Name, static_cast<float>(name##_));
 
-#define BARELY_BIND_GODOT_INSTRUMENT_COMMON(ClassName)                                             \
-  ClassDB::bind_method(D_METHOD("set_all_notes_off"), &ClassName::set_all_notes_off);              \
-  ClassDB::bind_method(D_METHOD("set_note_off", "pitch"), &ClassName::set_note_off);               \
-  ClassDB::bind_method(D_METHOD("set_note_on", "pitch", "gain", "pitch_shift"),                    \
-                       &ClassName::set_note_on, DEFVAL(1.0f), DEFVAL(0.0f));                       \
-  ClassDB::bind_method(D_METHOD("is_note_on", "pitch"), &ClassName::is_note_on);                   \
-  ClassDB::bind_method(D_METHOD("set_slices", "slices"), &ClassName::set_slices);                  \
-  ClassDB::bind_method(D_METHOD("get_slices"), &ClassName::get_slices);                            \
-  ClassDB::bind_method(D_METHOD("_on_slice_changed"), &ClassName::on_slice_changed);               \
-  BARELY_BIND_GODOT_ENUM_VALUE(OscMode, Crossfade, OSC_MODE_CROSSFADE);                            \
-  BARELY_BIND_GODOT_ENUM_VALUE(OscMode, Am, OSC_MODE_AM);                                          \
-  BARELY_BIND_GODOT_ENUM_VALUE(OscMode, Fm, OSC_MODE_FM);                                          \
-  BARELY_BIND_GODOT_ENUM_VALUE(OscMode, Ma, OSC_MODE_MA);                                          \
-  BARELY_BIND_GODOT_ENUM_VALUE(OscMode, Mf, OSC_MODE_MF);                                          \
-  BARELY_BIND_GODOT_ENUM_VALUE(OscMode, Ring, OSC_MODE_RING);                                      \
-  BARELY_BIND_GODOT_ENUM_VALUE(SliceMode, Sustain, SLICE_MODE_SUSTAIN);                            \
-  BARELY_BIND_GODOT_ENUM_VALUE(SliceMode, Once, SLICE_MODE_ONCE);                                  \
-  BARELY_BIND_GODOT_ENUM_VALUE(SliceMode, Loop, SLICE_MODE_LOOP);                                  \
-  BARELY_GODOT_INSTRUMENT_CONTROLS(ClassName, BARELY_BIND_GODOT_INSTRUMENT_CONTROL);               \
-  ADD_SIGNAL(MethodInfo("note_on", PropertyInfo(Variant::FLOAT, "pitch")));                        \
-  ADD_SIGNAL(MethodInfo("note_off", PropertyInfo(Variant::FLOAT, "pitch")));                       \
-  ADD_PROPERTY(                                                                                    \
-      PropertyInfo(Variant::FLOAT, "gain", PropertyHint::PROPERTY_HINT_RANGE, "0,1,0.01"),         \
-      "set_gain", "get_gain");                                                                     \
-  ADD_PROPERTY(                                                                                    \
-      PropertyInfo(Variant::FLOAT, "pitch_shift", PropertyHint::PROPERTY_HINT_RANGE, "-2,2,0.01"), \
-      "set_pitch_shift", "get_pitch_shift");
+#define BARELY_ADD_GODOT_INSTRUMENT_CONTROL_PROPERTY(VariantType, Name, name, options)           \
+  ADD_PROPERTY(                                                                                  \
+      PropertyInfo(                                                                              \
+          Variant::VariantType, #name, PropertyHint::PROPERTY_HINT_RANGE,                        \
+          GetRangeHint(kInstrumentControlRanges[BarelyInstrumentControlType_k##Name], options)), \
+      BARELY_STR(set_##name), BARELY_STR(get_##name))
+
+#define BARELY_BIND_GODOT_INSTRUMENT_COMMON(ClassName)                                \
+  ClassDB::bind_method(D_METHOD("set_all_notes_off"), &ClassName::set_all_notes_off); \
+  ClassDB::bind_method(D_METHOD("set_note_off", "pitch"), &ClassName::set_note_off);  \
+  ClassDB::bind_method(D_METHOD("set_note_on", "pitch", "gain", "pitch_shift"),       \
+                       &ClassName::set_note_on, DEFVAL(1.0f), DEFVAL(0.0f));          \
+  ClassDB::bind_method(D_METHOD("is_note_on", "pitch"), &ClassName::is_note_on);      \
+  ClassDB::bind_method(D_METHOD("set_slices", "slices"), &ClassName::set_slices);     \
+  ClassDB::bind_method(D_METHOD("get_slices"), &ClassName::get_slices);               \
+  ClassDB::bind_method(D_METHOD("_on_slice_changed"), &ClassName::on_slice_changed);  \
+  BARELY_BIND_GODOT_ENUM_VALUE(OscMode, Crossfade, OSC_MODE_CROSSFADE);               \
+  BARELY_BIND_GODOT_ENUM_VALUE(OscMode, Am, OSC_MODE_AM);                             \
+  BARELY_BIND_GODOT_ENUM_VALUE(OscMode, Fm, OSC_MODE_FM);                             \
+  BARELY_BIND_GODOT_ENUM_VALUE(OscMode, Ma, OSC_MODE_MA);                             \
+  BARELY_BIND_GODOT_ENUM_VALUE(OscMode, Mf, OSC_MODE_MF);                             \
+  BARELY_BIND_GODOT_ENUM_VALUE(OscMode, Ring, OSC_MODE_RING);                         \
+  BARELY_BIND_GODOT_ENUM_VALUE(SliceMode, Sustain, SLICE_MODE_SUSTAIN);               \
+  BARELY_BIND_GODOT_ENUM_VALUE(SliceMode, Once, SLICE_MODE_ONCE);                     \
+  BARELY_BIND_GODOT_ENUM_VALUE(SliceMode, Loop, SLICE_MODE_LOOP);                     \
+  BARELY_GODOT_INSTRUMENT_CONTROLS(ClassName, BARELY_BIND_GODOT_INSTRUMENT_CONTROL);  \
+  ADD_SIGNAL(MethodInfo("note_on", PropertyInfo(Variant::FLOAT, "pitch")));           \
+  ADD_SIGNAL(MethodInfo("note_off", PropertyInfo(Variant::FLOAT, "pitch")));          \
+  BARELY_ADD_GODOT_INSTRUMENT_CONTROL_PROPERTY(FLOAT, Gain, gain, ",0.01");           \
+  BARELY_ADD_GODOT_INSTRUMENT_CONTROL_PROPERTY(FLOAT, PitchShift, pitch_shift, ",0.01");
 
 #define BARELY_BIND_GODOT_INSTRUMENT_GROUPS(ClassName)                                             \
   ADD_GROUP("Envelope", "");                                                                       \
-  ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "attack", PropertyHint::PROPERTY_HINT_RANGE,           \
-                            "0,8,0.01,suffix:s"),                                                  \
-               "set_attack", "get_attack");                                                        \
-  ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "decay", PropertyHint::PROPERTY_HINT_RANGE,            \
-                            "0,8,0.01,suffix:s"),                                                  \
-               "set_decay", "get_decay");                                                          \
-  ADD_PROPERTY(                                                                                    \
-      PropertyInfo(Variant::FLOAT, "sustain", PropertyHint::PROPERTY_HINT_RANGE, "0,1,0.01"),      \
-      "set_sustain", "get_sustain");                                                               \
-  ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "release", PropertyHint::PROPERTY_HINT_RANGE,          \
-                            "0,8,0.01,suffix:s"),                                                  \
-               "set_release", "get_release");                                                      \
+  BARELY_ADD_GODOT_INSTRUMENT_CONTROL_PROPERTY(FLOAT, Attack, attack, ",0.01,suffix:s");           \
+  BARELY_ADD_GODOT_INSTRUMENT_CONTROL_PROPERTY(FLOAT, Decay, decay, ",0.01,suffix:s");             \
+  BARELY_ADD_GODOT_INSTRUMENT_CONTROL_PROPERTY(FLOAT, Sustain, sustain, ",0.01");                  \
+  BARELY_ADD_GODOT_INSTRUMENT_CONTROL_PROPERTY(FLOAT, Release, release, ",0.01,suffix:s");         \
   ADD_GROUP("Slice", "");                                                                          \
   ADD_PROPERTY(PropertyInfo(Variant::INT, "slice_mode", PropertyHint::PROPERTY_HINT_ENUM,          \
                             "Sustain,Loop,Once"),                                                  \
@@ -115,73 +110,35 @@ void ReadSamples(const uint8_t* bytes, int byte_count, int channel_count, float 
                             "BarelySliceResource"),                                                \
                "set_slices", "get_slices");                                                        \
   ADD_GROUP("Oscillator", "");                                                                     \
-  ADD_PROPERTY(                                                                                    \
-      PropertyInfo(Variant::FLOAT, "osc_mix", PropertyHint::PROPERTY_HINT_RANGE, "0,1,0.01"),      \
-      "set_osc_mix", "get_osc_mix");                                                               \
+  BARELY_ADD_GODOT_INSTRUMENT_CONTROL_PROPERTY(FLOAT, OscMix, osc_mix, ",0.01");                   \
   ADD_PROPERTY(PropertyInfo(Variant::INT, "osc_mode", PropertyHint::PROPERTY_HINT_ENUM,            \
                             "Crossfade,AM,FM,MA,MF,Ring"),                                         \
                "set_osc_mode", "get_osc_mode");                                                    \
-  ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "osc_noise_mix", PropertyHint::PROPERTY_HINT_RANGE,    \
-                            "0,1,0.01"),                                                           \
-               "set_osc_noise_mix", "get_osc_noise_mix");                                          \
-  ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "osc_pitch_shift", PropertyHint::PROPERTY_HINT_RANGE,  \
-                            "-2,2,0.01"),                                                          \
-               "set_osc_pitch_shift", "get_osc_pitch_shift");                                      \
-  ADD_PROPERTY(                                                                                    \
-      PropertyInfo(Variant::FLOAT, "osc_shape", PropertyHint::PROPERTY_HINT_RANGE, "0,1,0.01"),    \
-      "set_osc_shape", "get_osc_shape");                                                           \
-  ADD_PROPERTY(                                                                                    \
-      PropertyInfo(Variant::FLOAT, "osc_skew", PropertyHint::PROPERTY_HINT_RANGE, "-1,1,0.01"),    \
-      "set_osc_skew", "get_osc_skew");                                                             \
+  BARELY_ADD_GODOT_INSTRUMENT_CONTROL_PROPERTY(FLOAT, OscNoiseMix, osc_noise_mix, ",0.01");        \
+  BARELY_ADD_GODOT_INSTRUMENT_CONTROL_PROPERTY(FLOAT, OscPitchShift, osc_pitch_shift, ",0.01");    \
+  BARELY_ADD_GODOT_INSTRUMENT_CONTROL_PROPERTY(FLOAT, OscShape, osc_shape, ",0.01");               \
+  BARELY_ADD_GODOT_INSTRUMENT_CONTROL_PROPERTY(FLOAT, OscSkew, osc_skew, ",0.01");                 \
   ADD_GROUP("Bit Crusher", "");                                                                    \
-  ADD_PROPERTY(                                                                                    \
-      PropertyInfo(Variant::FLOAT, "crush_depth", PropertyHint::PROPERTY_HINT_RANGE, "0,1,0.01"),  \
-      "set_crush_depth", "get_crush_depth");                                                       \
-  ADD_PROPERTY(                                                                                    \
-      PropertyInfo(Variant::FLOAT, "crush_rate", PropertyHint::PROPERTY_HINT_RANGE, "0,1,0.01"),   \
-      "set_crush_rate", "get_crush_rate");                                                         \
+  BARELY_ADD_GODOT_INSTRUMENT_CONTROL_PROPERTY(FLOAT, CrushDepth, crush_depth, ",0.01");           \
+  BARELY_ADD_GODOT_INSTRUMENT_CONTROL_PROPERTY(FLOAT, CrushRate, crush_rate, ",0.01");             \
   ADD_GROUP("Distortion", "");                                                                     \
-  ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "distortion_mix", PropertyHint::PROPERTY_HINT_RANGE,   \
-                            "0,1,0.01"),                                                           \
-               "set_distortion_mix", "get_distortion_mix");                                        \
-  ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "distortion_drive", PropertyHint::PROPERTY_HINT_RANGE, \
-                            "0,1,0.01"),                                                           \
-               "set_distortion_drive", "get_distortion_drive");                                    \
+  BARELY_ADD_GODOT_INSTRUMENT_CONTROL_PROPERTY(FLOAT, DistortionMix, distortion_mix, ",0.01");     \
+  BARELY_ADD_GODOT_INSTRUMENT_CONTROL_PROPERTY(FLOAT, DistortionDrive, distortion_drive, ",0.01"); \
   ADD_GROUP("Filter", "");                                                                         \
-  ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "filter_cutoff", PropertyHint::PROPERTY_HINT_RANGE,    \
-                            "0,1,0.01"),                                                           \
-               "set_filter_cutoff", "get_filter_cutoff");                                          \
-  ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "filter_resonance", PropertyHint::PROPERTY_HINT_RANGE, \
-                            "0,1,0.01"),                                                           \
-               "set_filter_resonance", "get_filter_resonance");                                    \
-  ADD_PROPERTY(                                                                                    \
-      PropertyInfo(Variant::FLOAT, "filter_tone", PropertyHint::PROPERTY_HINT_RANGE, "-1,1,0.01"), \
-      "set_filter_tone", "get_filter_tone");                                                       \
+  BARELY_ADD_GODOT_INSTRUMENT_CONTROL_PROPERTY(FLOAT, FilterCutoff, filter_cutoff, ",0.01");       \
+  BARELY_ADD_GODOT_INSTRUMENT_CONTROL_PROPERTY(FLOAT, FilterResonance, filter_resonance, ",0.01"); \
+  BARELY_ADD_GODOT_INSTRUMENT_CONTROL_PROPERTY(FLOAT, FilterTone, filter_tone, ",0.01");           \
   ADD_GROUP("Chorus", "");                                                                         \
-  ADD_PROPERTY(                                                                                    \
-      PropertyInfo(Variant::FLOAT, "chorus_mix", PropertyHint::PROPERTY_HINT_RANGE, "0,1,0.01"),   \
-      "set_chorus_mix", "get_chorus_mix");                                                         \
-  ADD_PROPERTY(                                                                                    \
-      PropertyInfo(Variant::FLOAT, "chorus_depth", PropertyHint::PROPERTY_HINT_RANGE, "0,1,0.01"), \
-      "set_chorus_depth", "get_chorus_depth");                                                     \
-  ADD_PROPERTY(                                                                                    \
-      PropertyInfo(Variant::FLOAT, "chorus_rate", PropertyHint::PROPERTY_HINT_RANGE, "0,1,0.01"),  \
-      "set_chorus_rate", "get_chorus_rate");                                                       \
+  BARELY_ADD_GODOT_INSTRUMENT_CONTROL_PROPERTY(FLOAT, ChorusMix, chorus_mix, ",0.01");             \
+  BARELY_ADD_GODOT_INSTRUMENT_CONTROL_PROPERTY(FLOAT, ChorusDepth, chorus_depth, ",0.01");         \
+  BARELY_ADD_GODOT_INSTRUMENT_CONTROL_PROPERTY(FLOAT, ChorusRate, chorus_rate, ",0.01");           \
   ADD_GROUP("Send Effects", "");                                                                   \
-  ADD_PROPERTY(                                                                                    \
-      PropertyInfo(Variant::FLOAT, "delay_send", PropertyHint::PROPERTY_HINT_RANGE, "0,1,0.01"),   \
-      "set_delay_send", "get_delay_send");                                                         \
-  ADD_PROPERTY(                                                                                    \
-      PropertyInfo(Variant::FLOAT, "reverb_send", PropertyHint::PROPERTY_HINT_RANGE, "0,2,0.01"),  \
-      "set_reverb_send", "get_reverb_send");                                                       \
-  ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "sidechain_send", PropertyHint::PROPERTY_HINT_RANGE,   \
-                            "-1,1,0.01"),                                                          \
-               "set_sidechain_send", "get_sidechain_send");                                        \
+  BARELY_ADD_GODOT_INSTRUMENT_CONTROL_PROPERTY(FLOAT, DelaySend, delay_send, ",0.01");             \
+  BARELY_ADD_GODOT_INSTRUMENT_CONTROL_PROPERTY(FLOAT, ReverbSend, reverb_send, ",0.01");           \
+  BARELY_ADD_GODOT_INSTRUMENT_CONTROL_PROPERTY(FLOAT, SidechainSend, sidechain_send, ",0.01");     \
   ADD_GROUP("Polyphony", "");                                                                      \
   ADD_PROPERTY(PropertyInfo(Variant::BOOL, "retrigger"), "set_retrigger", "get_retrigger");        \
-  ADD_PROPERTY(                                                                                    \
-      PropertyInfo(Variant::INT, "voice_count", PropertyHint::PROPERTY_HINT_RANGE, "1,16"),        \
-      "set_voice_count", "get_voice_count");
+  BARELY_ADD_GODOT_INSTRUMENT_CONTROL_PROPERTY(INT, VoiceCount, voice_count, "");
 
 BarelyInstrumentState::BarelyInstrumentState(Node& instrument) : instrument_(&instrument) {
   ::BarelyEngine* engine = BarelyEngine::get_singleton()->get();
@@ -220,7 +177,7 @@ void BarelyInstrumentState::on_slice_changed() {
 
     const auto& data = stream->get_data();
     const uint8_t* bytes = data.ptr();
-    const int byte_count = data.size();
+    const int byte_count = static_cast<int>(data.size());
 
     const auto format = stream->get_format();
     const int32_t sample_rate = stream->get_mix_rate();
@@ -238,7 +195,7 @@ void BarelyInstrumentState::on_slice_changed() {
       }
       playback->start(0.0);
 
-      const float length = stream->get_length();
+      const float length = static_cast<float>(stream->get_length());
       samples.reserve(static_cast<int32_t>(length * static_cast<float>(sample_rate)));
 
       static constexpr int kQoaFrameCount = 512;
@@ -322,9 +279,7 @@ void BarelyInstrument::_bind_methods() {
   BARELY_BIND_GODOT_INSTRUMENT_CONTROL(BarelyInstrument, Gain, gain);
   BARELY_BIND_GODOT_INSTRUMENT_COMMON(BarelyInstrument);
   BARELY_BIND_GODOT_INSTRUMENT_CONTROL(BarelyInstrument, StereoPan, stereo_pan);
-  ADD_PROPERTY(
-      PropertyInfo(Variant::FLOAT, "stereo_pan", PropertyHint::PROPERTY_HINT_RANGE, "-1,1,0.01"),
-      "set_stereo_pan", "get_stereo_pan");
+  BARELY_ADD_GODOT_INSTRUMENT_CONTROL_PROPERTY(FLOAT, StereoPan, stereo_pan, ",0.01");
   BARELY_BIND_GODOT_INSTRUMENT_GROUPS(BarelyInstrument);
 }
 

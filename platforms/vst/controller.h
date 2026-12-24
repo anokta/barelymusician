@@ -3,8 +3,6 @@
 
 #include <barelymusician.h>
 
-#include <span>
-
 #include "public.sdk/source/vst/vsteditcontroller.h"
 
 namespace barely::vst {
@@ -21,7 +19,7 @@ class Controller : public Steinberg::Vst::EditController {
 
   // Implements `Steinberg::Vst::EditController`.
   Steinberg::tresult PLUGIN_API initialize(Steinberg::FUnknown* context) SMTG_OVERRIDE;
-  Steinberg::tresult PLUGIN_API setComponentState(Steinberg::IBStream* state);
+  Steinberg::tresult PLUGIN_API setComponentState(Steinberg::IBStream* state) SMTG_OVERRIDE;
   Steinberg::tresult PLUGIN_API setParamNormalized(Steinberg::Vst::ParamID tag,
                                                    Steinberg::Vst::ParamValue value) SMTG_OVERRIDE;
 };

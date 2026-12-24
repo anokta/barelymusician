@@ -24,8 +24,10 @@ TEST(ChorusTest, Bypass) {
   Chorus chorus(arena, kSampleRate);
   const ChorusParams params = {.mix = 0.0f, .depth = 1.0f, .rate = 5.0f};
   for (int frame = 0; frame < kFrameCount; ++frame) {
-    float stereo_frame[kStereoChannelCount] = {static_cast<float>(frame + 1),
-                                               -static_cast<float>(frame + 1)};
+    float stereo_frame[kStereoChannelCount] = {
+        static_cast<float>(frame + 1),
+        -static_cast<float>(frame + 1),
+    };
     chorus.Process(stereo_frame, params);
     EXPECT_FLOAT_EQ(stereo_frame[0], static_cast<float>(frame + 1));
     EXPECT_FLOAT_EQ(stereo_frame[1], -static_cast<float>(frame + 1));
@@ -39,8 +41,10 @@ TEST(ChorusTest, DelayWithoutDepth) {
   Chorus chorus(arena, kSampleRate);
   const ChorusParams params = {.mix = 1.0f, .depth = 0.0f, .rate = 5.0f};
   for (int frame = 0; frame < kFrameCount; ++frame) {
-    float stereo_frame[kStereoChannelCount] = {static_cast<float>(frame + 1),
-                                               -static_cast<float>(frame + 1)};
+    float stereo_frame[kStereoChannelCount] = {
+        static_cast<float>(frame + 1),
+        -static_cast<float>(frame + 1),
+    };
     chorus.Process(stereo_frame, params);
     const float expected =
         (frame >= kDelayFrameCount) ? static_cast<float>(frame + 1 - kDelayFrameCount) : 0.0f;
@@ -58,8 +62,10 @@ TEST(ChorusTest, OppositeDepths) {
   // least.
   const ChorusParams params = {.mix = 1.0f, .depth = 1.0f, .rate = 0.0f};
   for (int frame = 0; frame < kFrameCount; ++frame) {
-    float stereo_frame[kStereoChannelCount] = {(frame == 0) ? 1.0f : 0.0f,
-                                               (frame == 0) ? 1.0f : 0.0f};
+    float stereo_frame[kStereoChannelCount] = {
+        (frame == 0) ? 1.0f : 0.0f,
+        (frame == 0) ? 1.0f : 0.0f,
+    };
     chorus.Process(stereo_frame, params);
     EXPECT_FLOAT_EQ(stereo_frame[0],
                     (frame == kDelayFrameCount + kMaxDepthFrameCount) ? 1.0f : 0.0f)

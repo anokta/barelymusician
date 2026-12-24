@@ -11,192 +11,112 @@ namespace Barely {
     /// Gain.
     public static float Gain {
       get { return _gain; }
-      set {
-        if (_gain != value) {
-          Internal.Engine_SetControl(Internal.EngineControlType.GAIN, value);
-          _gain = value;
-        }
-      }
+      set { SetControl(Internal.EngineControlType.GAIN, ref _gain, value); }
     }
     private static float _gain = 1.0f;
 
     /// Compressor mix.
     public static float CompMix {
       get { return _compMix; }
-      set {
-        if (_compMix != value) {
-          Internal.Engine_SetControl(Internal.EngineControlType.COMP_MIX, value);
-          _compMix = value;
-        }
-      }
+      set { SetControl(Internal.EngineControlType.COMP_MIX, ref _compMix, value); }
     }
     private static float _compMix = 1.0f;
 
     /// Compressor attack.
     public static float CompAttack {
       get { return _compAttack; }
-      set {
-        if (_compAttack != value) {
-          Internal.Engine_SetControl(Internal.EngineControlType.COMP_ATTACK, value);
-          _compAttack = value;
-        }
-      }
+      set { SetControl(Internal.EngineControlType.COMP_ATTACK, ref _compAttack, value); }
     }
     private static float _compAttack = 0.0f;
 
     /// Compressor release.
     public static float CompRelease {
       get { return _compRelease; }
-      set {
-        if (_compRelease != value) {
-          Internal.Engine_SetControl(Internal.EngineControlType.COMP_RELEASE, value);
-          _compRelease = value;
-        }
-      }
+      set { SetControl(Internal.EngineControlType.COMP_RELEASE, ref _compRelease, value); }
     }
     private static float _compRelease = 0.0f;
 
     /// Normalized compressor threshold in logarithmic scale.
     public static float CompThreshold {
       get { return _compThreshold; }
-      set {
-        if (_compThreshold != value) {
-          Internal.Engine_SetControl(Internal.EngineControlType.COMP_THRESHOLD, value);
-          _compThreshold = value;
-        }
-      }
+      set { SetControl(Internal.EngineControlType.COMP_THRESHOLD, ref _compThreshold, value); }
     }
     private static float _compThreshold = 1.0f;
 
     /// Compressor ratio.
     public static float CompRatio {
       get { return _compRatio; }
-      set {
-        if (_compRatio != value) {
-          Internal.Engine_SetControl(Internal.EngineControlType.COMP_RATIO, value);
-          _compRatio = value;
-        }
-      }
+      set { SetControl(Internal.EngineControlType.COMP_RATIO, ref _compRatio, value); }
     }
     private static float _compRatio = 0.0f;
 
     /// Delay mix.
     public static float DelayMix {
       get { return _delayMix; }
-      set {
-        if (_delayMix != value) {
-          Internal.Engine_SetControl(Internal.EngineControlType.DELAY_MIX, value);
-          _delayMix = value;
-        }
-      }
+      set { SetControl(Internal.EngineControlType.DELAY_MIX, ref _delayMix, value); }
     }
     private static float _delayMix = 1.0f;
 
     /// Delay time in seconds.
     public static float DelayTime {
       get { return _delayTime; }
-      set {
-        if (_delayTime != value) {
-          Internal.Engine_SetControl(Internal.EngineControlType.DELAY_TIME, value);
-          _delayTime = value;
-        }
-      }
+      set { SetControl(Internal.EngineControlType.DELAY_TIME, ref _delayTime, value); }
     }
     private static float _delayTime = 0.0f;
 
     /// Delay feedback.
     public static float DelayFeedback {
       get { return _delayFeedback; }
-      set {
-        if (_delayFeedback != value) {
-          Internal.Engine_SetControl(Internal.EngineControlType.DELAY_FEEDBACK, value);
-          _delayFeedback = value;
-        }
-      }
+      set { SetControl(Internal.EngineControlType.DELAY_FEEDBACK, ref _delayFeedback, value); }
     }
     private static float _delayFeedback = 0.0f;
 
     /// Delay low-pass filter cutoff.
     public static float DelayLpfCutoff {
       get { return _delayLpfCutoff; }
-      set {
-        if (_delayLpfCutoff != value) {
-          Internal.Engine_SetControl(Internal.EngineControlType.DELAY_LPF_CUTOFF, value);
-          _delayLpfCutoff = value;
-        }
-      }
+      set { SetControl(Internal.EngineControlType.DELAY_LPF_CUTOFF, ref _delayLpfCutoff, value); }
     }
     private static float _delayLpfCutoff = 1.0f;
 
     /// Delay high-pass filter cutoff.
     public static float DelayHpfCutoff {
       get { return _delayHpfCutoff; }
-      set {
-        if (_delayHpfCutoff != value) {
-          Internal.Engine_SetControl(Internal.EngineControlType.DELAY_HPF_CUTOFF, value);
-          _delayHpfCutoff = value;
-        }
-      }
+      set { SetControl(Internal.EngineControlType.DELAY_HPF_CUTOFF, ref _delayHpfCutoff, value); }
     }
     private static float _delayHpfCutoff = 0.0f;
 
     /// Delay ping-pong.
     public static float DelayPingPong {
       get { return _delayPingPong; }
-      set {
-        if (_delayPingPong != value) {
-          Internal.Engine_SetControl(Internal.EngineControlType.DELAY_PING_PONG, value);
-          _delayPingPong = value;
-        }
-      }
+      set { SetControl(Internal.EngineControlType.DELAY_PING_PONG, ref _delayPingPong, value); }
     }
     private static float _delayPingPong = 0.0f;
 
     /// Delay reverb send.
     public static float DelayReverbSend {
       get { return _delayReverbSend; }
-      set {
-        if (_delayReverbSend != value) {
-          Internal.Engine_SetControl(Internal.EngineControlType.DELAY_REVERB_SEND, value);
-          _delayReverbSend = value;
-        }
-      }
+      set { SetControl(Internal.EngineControlType.DELAY_REVERB_SEND, ref _delayReverbSend, value); }
     }
     private static float _delayReverbSend = 0.0f;
 
     /// Reverb mix.
     public static float ReverbMix {
       get { return _reverbMix; }
-      set {
-        if (_reverbMix != value) {
-          Internal.Engine_SetControl(Internal.EngineControlType.REVERB_MIX, value);
-          _reverbMix = value;
-        }
-      }
+      set { SetControl(Internal.EngineControlType.REVERB_MIX, ref _reverbMix, value); }
     }
     private static float _reverbMix = 1.0f;
 
     /// Reverb damping ratio.
     public static float ReverbDamping {
       get { return _reverbDamping; }
-      set {
-        if (_reverbDamping != value) {
-          Internal.Engine_SetControl(Internal.EngineControlType.REVERB_DAMPING, value);
-          _reverbDamping = value;
-        }
-      }
+      set { SetControl(Internal.EngineControlType.REVERB_DAMPING, ref _reverbDamping, value); }
     }
     private static float _reverbDamping = 0.0f;
 
     /// Reverb room size.
     public static float ReverbRoomSize {
       get { return _reverbRoomSize; }
-      set {
-        if (_reverbRoomSize != value) {
-          Internal.Engine_SetControl(Internal.EngineControlType.REVERB_ROOM_SIZE, value);
-          _reverbRoomSize = value;
-        }
-      }
+      set { SetControl(Internal.EngineControlType.REVERB_ROOM_SIZE, ref _reverbRoomSize, value); }
     }
     private static float _reverbRoomSize = 0.0f;
 
@@ -204,10 +124,7 @@ namespace Barely {
     public static float ReverbStereoWidth {
       get { return _reverbStereoWidth; }
       set {
-        if (_reverbStereoWidth != value) {
-          Internal.Engine_SetControl(Internal.EngineControlType.REVERB_STEREO_WIDTH, value);
-          _reverbStereoWidth = value;
-        }
+        SetControl(Internal.EngineControlType.REVERB_STEREO_WIDTH, ref _reverbStereoWidth, value);
       }
     }
     private static float _reverbStereoWidth = 1.0f;
@@ -227,24 +144,14 @@ namespace Barely {
     /// Sidechain mix.
     public static float SidechainMix {
       get { return _sidechainMix; }
-      set {
-        if (_sidechainMix != value) {
-          Internal.Engine_SetControl(Internal.EngineControlType.SIDECHAIN_MIX, value);
-          _sidechainMix = value;
-        }
-      }
+      set { SetControl(Internal.EngineControlType.SIDECHAIN_MIX, ref _sidechainMix, value); }
     }
     private static float _sidechainMix = 1.0f;
 
     /// Sidechain attack.
     public static float SidechainAttack {
       get { return _sidechainAttack; }
-      set {
-        if (_sidechainAttack != value) {
-          Internal.Engine_SetControl(Internal.EngineControlType.SIDECHAIN_ATTACK, value);
-          _sidechainAttack = value;
-        }
-      }
+      set { SetControl(Internal.EngineControlType.SIDECHAIN_ATTACK, ref _sidechainAttack, value); }
     }
     private static float _sidechainAttack = 0.0f;
 
@@ -252,10 +159,7 @@ namespace Barely {
     public static float SidechainRelease {
       get { return _sidechainRelease; }
       set {
-        if (_sidechainRelease != value) {
-          Internal.Engine_SetControl(Internal.EngineControlType.SIDECHAIN_RELEASE, value);
-          _sidechainRelease = value;
-        }
+        SetControl(Internal.EngineControlType.SIDECHAIN_RELEASE, ref _sidechainRelease, value);
       }
     }
     private static float _sidechainRelease = 0.0f;
@@ -264,10 +168,7 @@ namespace Barely {
     public static float SidechainThreshold {
       get { return _sidechainThreshold; }
       set {
-        if (_sidechainThreshold != value) {
-          Internal.Engine_SetControl(Internal.EngineControlType.SIDECHAIN_THRESHOLD, value);
-          _sidechainThreshold = value;
-        }
+        SetControl(Internal.EngineControlType.SIDECHAIN_THRESHOLD, ref _sidechainThreshold, value);
       }
     }
     private static float _sidechainThreshold = 1.0f;
@@ -275,12 +176,7 @@ namespace Barely {
     /// Sidechain ratio.
     public static float SidechainRatio {
       get { return _sidechainRatio; }
-      set {
-        if (_sidechainRatio != value) {
-          Internal.Engine_SetControl(Internal.EngineControlType.SIDECHAIN_RATIO, value);
-          _sidechainRatio = value;
-        }
-      }
+      set { SetControl(Internal.EngineControlType.SIDECHAIN_RATIO, ref _sidechainRatio, value); }
     }
     private static float _sidechainRatio = 0.0f;
 
@@ -299,6 +195,14 @@ namespace Barely {
     /// Timestamp in seconds.
     public static double Timestamp {
       get { return Internal.Engine_GetTimestamp(); }
+    }
+
+    private static void SetControl(Internal.EngineControlType type, ref float control,
+                                   float value) {
+      if (control != value) {
+        Internal.Engine_SetControl(type, value);
+        control = value;
+      }
     }
 
     public static class Internal {

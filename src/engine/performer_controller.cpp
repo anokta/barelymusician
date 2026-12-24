@@ -21,30 +21,14 @@ uint32_t PerformerController::Acquire() noexcept {
 }
 
 void PerformerController::Release(uint32_t performer_index) noexcept {
-  auto& performer = engine_.GetPerformer(performer_index);
-
+  engine_.performer_pool.InvalidateId(performer_index);
+  const auto& performer = engine_.GetPerformer(performer_index);
   while (performer.first_active_task_index != kInvalidIndex) {
-    const uint32_t task_index = performer.first_active_task_index;
-    auto& task = engine_.GetTask(task_index);
-    RemoveTask(performer, task_index);
-    task.is_active = false;
-    engine_.task_generations[task_index] =
-        engine_.GetNextIdGeneration(engine_.task_generations[task_index]);
-    const auto callback = task.callback;
-    engine_.task_pool.Release(task_index);
-    callback(BarelyTaskEventType_kEnd);
+    ReleaseTask(performer.first_active_task_index);
   }
-
-  uint32_t task_index = performer.first_inactive_task_index;
-  while (task_index != kInvalidIndex) {
-    const uint32_t next_task_index = engine_.GetTask(task_index).next_task_index;
-    engine_.task_generations[task_index] =
-        engine_.GetNextIdGeneration(engine_.task_generations[task_index]);
-    engine_.task_pool.Release(task_index);
-    task_index = next_task_index;
+  while (performer.first_inactive_task_index != kInvalidIndex) {
+    ReleaseTask(performer.first_inactive_task_index);
   }
-  performer.first_inactive_task_index = kInvalidIndex;
-
   engine_.performer_pool.Release(performer_index);
 }
 
@@ -58,19 +42,20 @@ uint32_t PerformerController::AcquireTask(uint32_t performer_index, double posit
         {callback, user_data}, position, std::max(duration, kMinTaskDuration), priority,
         performer_index,
     };
-    InsertInactiveTask(engine_.GetPerformer(performer_index), task_index);
+    InsertTask(engine_.GetPerformer(performer_index), task_index);
   }
   return task_index;
 }
 
 void PerformerController::ReleaseTask(uint32_t task_index) noexcept {
-  auto& task = engine_.GetTask(task_index);
+  const auto& task = engine_.GetTask(task_index);
   RemoveTask(engine_.GetPerformer(task.performer_index), task_index);
-  if (task.is_active) {
-    task.is_active = false;
-    task.callback(BarelyTaskEventType_kEnd);
-  }
+  const auto callback = task.callback;
+  const bool is_active = task.is_active;
   engine_.task_pool.Release(task_index);
+  if (is_active) {
+    callback(BarelyTaskEventType_kEnd);
+  }
 }
 
 void PerformerController::SetLoopBeginPosition(uint32_t performer_index,
@@ -80,9 +65,7 @@ void PerformerController::SetLoopBeginPosition(uint32_t performer_index,
     return;
   }
   performer.loop_begin_position = loop_begin_position;
-  if (performer.is_looping && performer.position >= performer.GetLoopEndPosition()) {
-    SetPosition(performer_index, performer.LoopAround(performer.position));
-  }
+  WrapLoopPosition(performer_index);
 }
 
 void PerformerController::SetLoopLength(uint32_t performer_index, double loop_length) noexcept {
@@ -91,9 +74,7 @@ void PerformerController::SetLoopLength(uint32_t performer_index, double loop_le
     return;
   }
   performer.loop_length = loop_length;
-  if (performer.is_looping && performer.position >= performer.GetLoopEndPosition()) {
-    SetPosition(performer_index, performer.LoopAround(performer.position));
-  }
+  WrapLoopPosition(performer_index);
 }
 
 void PerformerController::SetLooping(uint32_t performer_index, bool is_looping) noexcept {
@@ -102,9 +83,7 @@ void PerformerController::SetLooping(uint32_t performer_index, bool is_looping) 
     return;
   }
   performer.is_looping = is_looping;
-  if (performer.is_looping && performer.position >= performer.GetLoopEndPosition()) {
-    SetPosition(performer_index, performer.LoopAround(performer.position));
-  }
+  WrapLoopPosition(performer_index);
 }
 
 void PerformerController::SetPosition(uint32_t performer_index, double position) noexcept {
@@ -155,12 +134,14 @@ void PerformerController::SetTaskDuration(uint32_t task_index, double duration) 
   auto& task = engine_.GetTask(task_index);
   auto& performer = engine_.GetPerformer(task.performer_index);
   duration = std::max(duration, kMinTaskDuration);
-  if (task.duration == duration) return;
+  if (task.duration == duration) {
+    return;
+  }
   task.duration = duration;
   if (task.is_active) {
     if (task.IsInside(performer.position)) {
       RemoveTask(performer, task_index);
-      InsertActiveTask(performer, task_index);
+      InsertTask(performer, task_index);
     } else {
       SetTaskActive(performer, task_index, false);
     }
@@ -175,33 +156,27 @@ void PerformerController::SetTaskCallback(uint32_t task_index, BarelyTaskCallbac
 void PerformerController::SetTaskPosition(uint32_t task_index, double position) noexcept {
   auto& task = engine_.GetTask(task_index);
   auto& performer = engine_.GetPerformer(task.performer_index);
-  if (task.position == position) return;
+  if (task.position == position) {
+    return;
+  }
   task.position = position;
-  if (task.is_active) {
-    if (task.IsInside(performer.position)) {
-      RemoveTask(performer, task_index);
-      InsertActiveTask(performer, task_index);
-    } else {
-      SetTaskActive(performer, task_index, false);
-    }
+  if (task.is_active && !task.IsInside(performer.position)) {
+    SetTaskActive(performer, task_index, false);
   } else {
     RemoveTask(performer, task_index);
-    InsertInactiveTask(performer, task_index);
+    InsertTask(performer, task_index);
   }
 }
 
 void PerformerController::SetTaskPriority(uint32_t task_index, int32_t priority) noexcept {
   auto& task = engine_.GetTask(task_index);
   auto& performer = engine_.GetPerformer(task.performer_index);
-  if (task.priority == priority) return;
-  task.priority = priority;
-  if (task.is_active) {
-    RemoveTask(performer, task_index);
-    InsertActiveTask(performer, task_index);
-  } else {
-    RemoveTask(performer, task_index);
-    InsertInactiveTask(performer, task_index);
+  if (task.priority == priority) {
+    return;
   }
+  task.priority = priority;
+  RemoveTask(performer, task_index);
+  InsertTask(performer, task_index);
 }
 
 void PerformerController::ProcessAllTasksAtPosition(int32_t max_priority) noexcept {
@@ -234,67 +209,29 @@ void PerformerController::Update(double duration) noexcept {
   }
 }
 
-void PerformerController::InsertActiveTask(PerformerState& performer,
-                                           uint32_t task_index) noexcept {
+void PerformerController::InsertTask(PerformerState& performer, uint32_t task_index) noexcept {
   auto& task = engine_.GetTask(task_index);
-  if (performer.first_active_task_index == kInvalidIndex) {
-    performer.first_active_task_index = task_index;
-    task.prev_task_index = kInvalidIndex;
-    task.next_task_index = kInvalidIndex;
-  } else if (auto& first_active_task = engine_.GetTask(performer.first_active_task_index);
-             task.IsActiveBefore(first_active_task)) {
-    first_active_task.prev_task_index = task_index;
-    task.next_task_index = performer.first_active_task_index;
-    performer.first_active_task_index = task_index;
-  } else {
-    uint32_t active_task_index = performer.first_active_task_index;
-    while (active_task_index != kInvalidIndex) {
-      const auto& active_task = engine_.GetTask(active_task_index);
-      if (active_task.next_task_index == kInvalidIndex ||
-          task.IsActiveBefore(engine_.GetTask(active_task.next_task_index))) {
-        break;
-      }
-      active_task_index = active_task.next_task_index;
+  uint32_t& first_task_index =
+      task.is_active ? performer.first_active_task_index : performer.first_inactive_task_index;
+  uint32_t prev_task_index = kInvalidIndex;
+  uint32_t next_task_index = first_task_index;
+  while (next_task_index != kInvalidIndex) {
+    const auto& next_task = engine_.GetTask(next_task_index);
+    if (task.is_active ? task.IsActiveBefore(next_task) : task.IsInactiveBefore(next_task)) {
+      break;
     }
-    auto& active_task = engine_.GetTask(active_task_index);
-    if (active_task.next_task_index != kInvalidIndex) {
-      engine_.GetTask(active_task.next_task_index).prev_task_index = task_index;
-    }
-    task.next_task_index = active_task.next_task_index;
-    active_task.next_task_index = task_index;
-    task.prev_task_index = active_task_index;
+    prev_task_index = next_task_index;
+    next_task_index = next_task.next_task_index;
   }
-}
-
-void PerformerController::InsertInactiveTask(PerformerState& performer,
-                                             uint32_t task_index) noexcept {
-  auto& task = engine_.GetTask(task_index);
-  if (performer.first_inactive_task_index == kInvalidIndex) {
-    performer.first_inactive_task_index = task_index;
-    task.prev_task_index = kInvalidIndex;
-    task.next_task_index = kInvalidIndex;
-  } else if (auto& first_inactive_task = engine_.GetTask(performer.first_inactive_task_index);
-             task.IsInactiveBefore(first_inactive_task)) {
-    first_inactive_task.prev_task_index = task_index;
-    task.next_task_index = performer.first_inactive_task_index;
-    performer.first_inactive_task_index = task_index;
+  task.prev_task_index = prev_task_index;
+  task.next_task_index = next_task_index;
+  if (prev_task_index != kInvalidIndex) {
+    engine_.GetTask(prev_task_index).next_task_index = task_index;
   } else {
-    uint32_t inactive_task_index = performer.first_inactive_task_index;
-    while (inactive_task_index != kInvalidIndex) {
-      const auto& inactive_task = engine_.GetTask(inactive_task_index);
-      if (inactive_task.next_task_index == kInvalidIndex ||
-          task.IsInactiveBefore(engine_.GetTask(inactive_task.next_task_index))) {
-        break;
-      }
-      inactive_task_index = inactive_task.next_task_index;
-    }
-    auto& inactive_task = engine_.GetTask(inactive_task_index);
-    if (inactive_task.next_task_index != kInvalidIndex) {
-      engine_.GetTask(inactive_task.next_task_index).prev_task_index = task_index;
-    }
-    task.next_task_index = inactive_task.next_task_index;
-    inactive_task.next_task_index = task_index;
-    task.prev_task_index = inactive_task_index;
+    first_task_index = task_index;
+  }
+  if (next_task_index != kInvalidIndex) {
+    engine_.GetTask(next_task_index).prev_task_index = task_index;
   }
 }
 
@@ -320,13 +257,14 @@ void PerformerController::SetTaskActive(PerformerState& performer, uint32_t task
 
   RemoveTask(performer, task_index);
   task.is_active = is_active;
+  InsertTask(performer, task_index);
+  task.callback(is_active ? BarelyTaskEventType_kBegin : BarelyTaskEventType_kEnd);
+}
 
-  if (is_active) {
-    InsertActiveTask(performer, task_index);
-    task.callback(BarelyTaskEventType_kBegin);
-  } else {
-    InsertInactiveTask(performer, task_index);
-    task.callback(BarelyTaskEventType_kEnd);
+void PerformerController::WrapLoopPosition(uint32_t performer_index) noexcept {
+  const auto& performer = engine_.GetPerformer(performer_index);
+  if (performer.is_looping && performer.position >= performer.GetLoopEndPosition()) {
+    SetPosition(performer_index, performer.LoopAround(performer.position));
   }
 }
 
@@ -356,6 +294,13 @@ void PerformerController::GetNextTaskEvent(const PerformerState& performer, doub
 
   duration *= performer.speed;  // convert to local duration
 
+  const auto update_next_event = [&](double event_duration, int32_t event_priority) noexcept {
+    if (event_duration < duration || (event_duration == duration && event_priority < priority)) {
+      duration = event_duration;
+      priority = event_priority;
+    }
+  };
+
   // Check inactive tasks.
   uint32_t task_index = performer.first_inactive_task_index;
   while (task_index != kInvalidIndex) {
@@ -370,21 +315,11 @@ void PerformerController::GetNextTaskEvent(const PerformerState& performer, doub
       }
       if (performer.is_looping && task.position >= performer.loop_begin_position &&
           task.position < loop_end_position) {
-        const double looped_inactive_duration =
-            task.position - performer.position + performer.loop_length;
-        if (looped_inactive_duration < duration ||
-            (looped_inactive_duration == duration && task.priority < priority)) {
-          duration = looped_inactive_duration;
-          priority = task.priority;
-        }
+        update_next_event(task.position - performer.position + performer.loop_length,
+                          task.priority);
       }
     } else {
-      const double inactive_duration = task.position - performer.position;
-      if (inactive_duration < duration ||
-          (inactive_duration == duration && task.priority < priority)) {
-        duration = inactive_duration;
-        priority = task.priority;
-      }
+      update_next_event(task.position - performer.position, task.priority);
       break;
     }
     task_index = task.next_task_index;
@@ -397,12 +332,7 @@ void PerformerController::GetNextTaskEvent(const PerformerState& performer, doub
       const double end_position = performer.is_looping
                                       ? std::min(active_task.GetEndPosition(), loop_end_position)
                                       : active_task.GetEndPosition();
-      const double active_duration = end_position - performer.position;
-      if (active_duration < duration ||
-          (active_duration == duration && active_task.priority < priority)) {
-        duration = active_duration;
-        priority = active_task.priority;
-      }
+      update_next_event(end_position - performer.position, active_task.priority);
     }
   }
 

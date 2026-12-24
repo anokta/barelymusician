@@ -57,6 +57,7 @@ TEST(EngineProcessorTest, PlayNote) {
   ToneFilter filters[kStereoChannelCount];
   ToneFilterParams filter_params;
   filter_params.SetCutoff(kSampleRate, 1.0f);
+  filter_params.SetResonance(0.5f);
 
   std::array<float, kStereoChannelCount * kFrameCount> samples;
 
@@ -99,7 +100,7 @@ TEST(EngineProcessorTest, PlayNote) {
   for (int frame = 0; frame < kFrameCount; ++frame) {
     const bool is_envelope_active = envelope.IsActive();
     if (is_envelope_active) {
-      envelope.Next(adr, 1.0f);
+      static_cast<void>(envelope.Next(adr, 1.0f));
     }
     for (int channel = 0; channel < kStereoChannelCount; ++channel) {
       EXPECT_NEAR(
@@ -134,8 +135,11 @@ TEST(EngineProcessorTest, PlayNoteWithChangingSidechainSend) {
     engine.ScheduleCmd(NoteOnCmd{kInstrumentIndex, kPitch});
     if (has_sidechain_send) {
       engine.timestamp = 0.05;
-      engine.ScheduleCmd(InstrumentControlCmd{kInstrumentIndex,
-                                              BarelyInstrumentControlType_kSidechainSend, -1.0f});
+      engine.ScheduleCmd(InstrumentControlCmd{
+          kInstrumentIndex,
+          BarelyInstrumentControlType_kSidechainSend,
+          -1.0f,
+      });
     }
 
     auto& output_samples = samples[has_sidechain_send ? 1 : 0];

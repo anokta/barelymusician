@@ -45,11 +45,11 @@ class Compressor {
     }
   }
 
-  void SetAttack(float attack, float sample_rate) noexcept {
+  void SetAttack(float sample_rate, float attack) noexcept {
     attack_coeff_ = GetCoefficient(sample_rate, attack);
   }
 
-  void SetRelease(float release, float sample_rate) noexcept {
+  void SetRelease(float sample_rate, float release) noexcept {
     release_coeff_ = GetCoefficient(sample_rate, release);
   }
 

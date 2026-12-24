@@ -220,6 +220,10 @@ def get_build_config(args):
         return "Debug"
 
 
+def get_cmake_option(name, value):
+    return f"-D{name}={'ON' if value else 'OFF'}"
+
+
 def build(args, source_dir, build_dir):
     if args.clean and os.path.exists(build_dir):
         clean(build_dir)
@@ -229,18 +233,19 @@ def build(args, source_dir, build_dir):
 
     config = get_build_config(args)
 
-    common_cmake_options = []
-    if args.unity:
-        common_cmake_options.append("-DENABLE_UNITY=ON")
-    if args.godot:
-        common_cmake_options.append("-DENABLE_GODOT=ON")
+    common_cmake_options = [
+        get_cmake_option("ENABLE_UNITY", args.unity),
+        get_cmake_option("ENABLE_GODOT", args.godot),
+    ]
 
     if args.wasm or args.web:
         print("Building the WebAssembly targets...")
         wasm_build_dir = os.path.join(build_dir, "WebAssembly")
-        wasm_cmake_options = common_cmake_options + [f'-DCMAKE_BUILD_TYPE="{config}"']
+        wasm_cmake_options = common_cmake_options + [
+            get_cmake_option("ENABLE_WEB", args.web),
+            f'-DCMAKE_BUILD_TYPE="{config}"',
+        ]
         if args.web:
-            wasm_cmake_options.append("-DENABLE_WEB=ON")
             args.wasm = True
         build_platform(args, config, source_dir, wasm_build_dir, wasm_cmake_options)
         args.wasm = False
@@ -255,9 +260,10 @@ def build(args, source_dir, build_dir):
         ]
         build_platform(args, config, source_dir, daisy_build_dir, daisy_cmake_options)
 
+    common_cmake_options.append(get_cmake_option("ENABLE_VST", args.vst))
+
     if args.vst:
         common_cmake_options += [
-            "-DENABLE_VST=ON",
             "-DSMTG_CREATE_PLUGIN_LINK=OFF",
             "-DSMTG_ENABLE_VST3_HOSTING_EXAMPLES=OFF",
             "-DSMTG_ENABLE_VST3_PLUGIN_EXAMPLES=OFF",
@@ -297,19 +303,14 @@ def build(args, source_dir, build_dir):
             ]
             build_platform(args, config, source_dir, ios_build_dir, ios_cmake_options)
 
-    if args.config == "asan":
-        common_cmake_options.append("-DENABLE_ASAN=ON")
-    elif args.config == "msan":
-        common_cmake_options.append("-DENABLE_MSAN=ON")
-    elif args.config == "tsan":
-        common_cmake_options.append("-DENABLE_TSAN=ON")
-
-    if args.benchmark:
-        common_cmake_options.append("-DENABLE_BENCHMARKS=ON")
-    if args.test:
-        common_cmake_options.append("-DENABLE_TESTS=ON -DGTEST_COLOR=1")
-    if args.examples or args.run_demo:
-        common_cmake_options.append("-DENABLE_EXAMPLES=ON")
+    common_cmake_options += [
+        get_cmake_option("ENABLE_ASAN", args.config == "asan"),
+        get_cmake_option("ENABLE_MSAN", args.config == "msan"),
+        get_cmake_option("ENABLE_TSAN", args.config == "tsan"),
+        get_cmake_option("ENABLE_BENCHMARKS", args.benchmark),
+        get_cmake_option("ENABLE_TESTS", args.test),
+        get_cmake_option("ENABLE_EXAMPLES", args.examples or args.run_demo),
+    ]
 
     if args.linux:
         print("Building the Linux targets...")

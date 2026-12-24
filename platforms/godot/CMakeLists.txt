@@ -14,7 +14,6 @@ target_compile_options(
   godot-cpp PUBLIC
   -w
 )
-include_directories(${godotcpp_SOURCE_DIR}/src)
 
 set(CMAKE_FOLDER platforms)
 
@@ -29,14 +28,6 @@ add_library(
   resources.cpp
   resources.h
   godot.cpp
-)
-target_compile_definitions(
-  barelymusiciangodot PUBLIC
-  BARELY_EXPORT
-)
-target_include_directories(
-  barelymusiciangodot PUBLIC
-  ${GODOT_CPP_INCLUDE_DIRS}
 )
 target_link_libraries(
   barelymusiciangodot PUBLIC

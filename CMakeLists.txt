@@ -1,44 +1,16 @@
 cmake_minimum_required(VERSION 3.20)
 
-if(NOT DEFINED ENABLE_EXAMPLES)
-  set(ENABLE_EXAMPLES OFF CACHE BOOL "Build examples" FORCE)
-endif()
-option(ENABLE_EXAMPLES "Build examples" ${ENABLE_EXAMPLES})
-
-if(NOT DEFINED ENABLE_DAISY)
-  set(ENABLE_DAISY OFF CACHE BOOL "Build Daisy platform" FORCE)
-endif()
-option(ENABLE_DAISY "Build Daisy platform" ${ENABLE_DAISY})
-
-if(NOT DEFINED ENABLE_GODOT)
-  set(ENABLE_GODOT OFF CACHE BOOL "Build Godot GDExtension platform" FORCE)
-endif()
-option(ENABLE_GODOT "Build Godot GDExtension platform" ${ENABLE_GODOT})
-
-if(NOT DEFINED ENABLE_UNITY)
-  set(ENABLE_UNITY OFF CACHE BOOL "Build Unity platform" FORCE)
-endif()
-option(ENABLE_UNITY "Build Unity platform" ${ENABLE_UNITY})
-
-if(NOT DEFINED ENABLE_VST)
-  set(ENABLE_VST OFF CACHE BOOL "Build VST platform" FORCE)
-endif()
-option(ENABLE_VST "Build VST platform" ${ENABLE_VST})
-
-if(NOT DEFINED ENABLE_WEB)
-  set(ENABLE_WEB OFF CACHE BOOL "Build Web platform" FORCE)
-endif()
-option(ENABLE_WEB "Build Web platform" ${ENABLE_WEB})
-
-if(NOT DEFINED ENABLE_BENCHMARKS)
-  set(ENABLE_BENCHMARKS OFF CACHE BOOL "Build benchmarks" FORCE)
-endif()
-option(ENABLE_BENCHMARKS "Build benchmarks" ${ENABLE_BENCHMARKS})
-
-if(NOT DEFINED ENABLE_TESTS)
-  set(ENABLE_TESTS OFF CACHE BOOL "Build tests" FORCE)
-endif()
-option(ENABLE_TESTS "Build tests" ${ENABLE_TESTS})
+option(ENABLE_EXAMPLES "Build examples" OFF)
+option(ENABLE_DAISY "Build Daisy platform" OFF)
+option(ENABLE_GODOT "Build Godot GDExtension platform" OFF)
+option(ENABLE_UNITY "Build Unity platform" OFF)
+option(ENABLE_VST "Build VST platform" OFF)
+option(ENABLE_WEB "Build Web platform" OFF)
+option(ENABLE_BENCHMARKS "Build benchmarks" OFF)
+option(ENABLE_TESTS "Build tests" OFF)
+option(ENABLE_ASAN "Build with address sanitizer" OFF)
+option(ENABLE_MSAN "Build with memory sanitizer" OFF)
+option(ENABLE_TSAN "Build with thread sanitizer" OFF)
 
 set(CMAKE_C_STANDARD 99)
 set(CMAKE_CXX_STANDARD 20)
@@ -151,7 +123,6 @@ if(ENABLE_BENCHMARKS)
     benchmark PRIVATE
     -w
   )
-  include_directories(${benchmark_SOURCE_DIR}/include)
 endif()
 
 if(ENABLE_TESTS)

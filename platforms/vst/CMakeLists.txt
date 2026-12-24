@@ -35,17 +35,6 @@ set_target_properties(
   SUFFIX .vst3
   RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin
 )
-target_compile_definitions(
-  barelymusicianvst PUBLIC
-  BARELY_EXPORT
-)
-target_include_directories(
-  barelymusicianvst PRIVATE
-  ${vst3sdk_SOURCE_DIR}
-  ${vst3sdk_SOURCE_DIR}/base
-  ${vst3sdk_SOURCE_DIR}/pluginterfaces
-  ${vst3sdk_SOURCE_DIR}/public.sdk
-)
 target_link_libraries(
   barelymusicianvst PRIVATE
   barelymusician_mt

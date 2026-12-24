@@ -29,8 +29,10 @@ class OscWavetable {
           tables_[shape][level] = tables_[shape][0];  // sine has no harmonics to remove
           continue;
         }
+        // NOLINTNEXTLINE(bugprone-signed-bitwise)
         const int32_t harmonic_count = (shape == kSine) ? 1 : (kMaxHarmonicCount >> level);
         const int32_t size =
+            // NOLINTNEXTLINE(bugprone-signed-bitwise)
             (shape == kSine) ? kMaxTableSize : std::max(kMaxTableSize >> level, kMinTableSize);
         tables_[shape][level] = {.offset = offset, .size = size};
         FillTable(static_cast<Shape>(shape), harmonic_count, &samples_[offset], size);
@@ -58,7 +60,7 @@ class OscWavetable {
   }
 
  private:
-  enum Shape : int32_t { kSine = 0, kTriangle, kSquare, kSawtooth, kShapeCount };
+  enum Shape : uint8_t { kSine = 0, kTriangle, kSquare, kSawtooth, kShapeCount };
 
   // Number of mip levels where each level halves the number of harmonics of the previous one.
   static constexpr int32_t kLevelCount = 10;
@@ -72,6 +74,7 @@ class OscWavetable {
   static constexpr int32_t kSampleCount = [] {
     int32_t sample_count = kMaxTableSize;  // sine
     for (int32_t level = 0; level < kLevelCount; ++level) {
+      // NOLINTNEXTLINE(bugprone-signed-bitwise)
       sample_count += (kShapeCount - 1) * std::max(kMaxTableSize >> level, kMinTableSize);
     }
     return sample_count;
@@ -122,18 +125,18 @@ class OscWavetable {
 
   [[nodiscard]] static double GetHarmonicGain(Shape shape, int32_t harmonic) noexcept {
     const bool is_odd = (harmonic % 2) == 1;
-    const double h = static_cast<double>(harmonic);
+    const double n = static_cast<double>(harmonic);
     switch (shape) {
       case kSine:
         return (harmonic == 1) ? 1.0 : 0.0;
       case kTriangle:
         return is_odd ? ((harmonic % 4 == 1) ? 8.0 : -8.0) /
-                            (std::numbers::pi * std::numbers::pi * h * h)
+                            (std::numbers::pi * std::numbers::pi * n * n)
                       : 0.0;
       case kSquare:
-        return is_odd ? 4.0 / (std::numbers::pi * h) : 0.0;
+        return is_odd ? 4.0 / (std::numbers::pi * n) : 0.0;
       case kSawtooth:
-        return (is_odd ? 2.0 : -2.0) / (std::numbers::pi * h);
+        return (is_odd ? 2.0 : -2.0) / (std::numbers::pi * n);
       default:
         assert(!"Invalid shape");
         return 0.0;
@@ -143,6 +146,7 @@ class OscWavetable {
   std::array<std::array<Table, kLevelCount>, kShapeCount> tables_ = {};
   float* samples_ = nullptr;
 };
+
 }  // namespace barely
 
 #endif  // BARELYMUSICIAN_DSP_OSC_WAVETABLE_H_

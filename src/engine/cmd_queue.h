@@ -1,7 +1,6 @@
 #ifndef BARELYMUSICIAN_ENGINE_CMD_QUEUE_H_
 #define BARELYMUSICIAN_ENGINE_CMD_QUEUE_H_
 
-#include <array>
 #include <atomic>
 #include <bit>
 #include <cassert>

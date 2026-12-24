@@ -14,7 +14,7 @@ namespace barely {
   if (scale.pitches == nullptr || scale.pitch_count <= 0) return 0.0f;
   const int32_t mode = std::clamp(scale.mode, int32_t{0}, scale.pitch_count - 1);
   const int32_t scale_degree = degree + mode;
-  const int octave = static_cast<int>(
+  const int32_t octave = static_cast<int32_t>(
       std::floor(static_cast<float>(scale_degree) / static_cast<float>(scale.pitch_count)));
   const int32_t index = scale_degree - octave * scale.pitch_count;
   assert(index >= 0 && index < scale.pitch_count);

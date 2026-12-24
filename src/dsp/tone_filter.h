@@ -5,6 +5,7 @@
 #include <cmath>
 #include <numbers>
 
+#include "core/constants.h"
 #include "core/control.h"
 
 namespace barely {
@@ -15,8 +16,6 @@ struct ToneFilterParams {
   float a = 1.0f;  // 1 / (1 + g * (g + k))
   float tilt_amount = 0.0f;
   float tilt_coeff = 0.0f;
-
-  ToneFilterParams() noexcept { SetResonance(0.5f); }
 
   void Approach(const ToneFilterParams& params, float coeff) noexcept {
     ApproachValue(g, params.g, coeff);
@@ -61,7 +60,7 @@ struct ToneFilterParams {
 // State-variable filter with tone adjustment.
 class ToneFilter {
  public:
-  float Next(float input, const ToneFilterParams& params) noexcept {
+  [[nodiscard]] float Next(float input, const ToneFilterParams& params) noexcept {
     // SVF.
     const float v1 = params.a * (s1_ + params.g * (input - s2_));
     const float v2 = s2_ + params.g * v1;
@@ -90,4 +89,4 @@ class ToneFilter {
 
 }  // namespace barely
 
-#endif
+#endif  // BARELYMUSICIAN_DSP_TONE_FILTER_H_

@@ -1,10 +1,12 @@
 #ifndef BARELYMUSICIAN_ENGINE_ENGINE_CONTROLLER_H_
 #define BARELYMUSICIAN_ENGINE_ENGINE_CONTROLLER_H_
 
-#include <cassert>
+#include <barelymusician.h>
+
 #include <cstdint>
 
-#include "core/time.h"
+#include "core/control.h"
+#include "engine/cmd.h"
 #include "engine/engine_state.h"
 #include "engine/instrument_controller.h"
 #include "engine/performer_controller.h"
@@ -36,7 +38,7 @@ class EngineController {
         if (update_duration < max_update_duration) {
           performer_controller_.ProcessAllTasksAtPosition(max_priority);
         }
-      } else if (engine_.timestamp < timestamp) {
+      } else {
         engine_.timestamp = timestamp;
       }
     }

@@ -668,7 +668,7 @@ struct Quantization : public BarelyQuantization {
   constexpr Quantization(BarelyQuantization quantization) noexcept
       : BarelyQuantization{quantization} {
     assert(subdivision > 0);
-    assert(amount >= 0.0 && amount <= 1.0);
+    assert(amount >= 0.0f && amount <= 1.0f);
   }
 
   /// Returns the quantized position.
@@ -744,7 +744,9 @@ class Instrument {
 
   /// Destroys the instrument.
   void Destroy() noexcept {
-    BarelyInstrument_Destroy(std::exchange(engine_, nullptr), std::exchange(instrument_id_, 0));
+    if (instrument_id_ != 0) {
+      BarelyInstrument_Destroy(std::exchange(engine_, nullptr), std::exchange(instrument_id_, 0));
+    }
   }
 
   /// Returns the identifier.
@@ -1157,6 +1159,7 @@ class Engine {
   }
 
   /// Resets the random number generator seed.
+  /// @param seed Seed value.
   void ResetSeed(int32_t seed) noexcept { BarelyEngine_ResetSeed(engine_, seed); }
 
   /// Sets a control value.

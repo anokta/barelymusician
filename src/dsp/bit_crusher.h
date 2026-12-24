@@ -1,15 +1,13 @@
 #ifndef BARELYMUSICIAN_DSP_BIT_CRUSHER_H_
 #define BARELYMUSICIAN_DSP_BIT_CRUSHER_H_
 
-#include <barelymusician.h>
-
 #include <cassert>
 #include <cmath>
 
 namespace barely {
 
 // Maximum bit crusher range which is 16 bits.
-inline constexpr float kMaxBitCrusherRange = static_cast<float>(1 << 15);
+inline constexpr float kMaxBitCrusherRange = static_cast<float>(1U << 15U);
 
 // Bit crusher effect with bit depth and sample rate reduction.
 class BitCrusher {

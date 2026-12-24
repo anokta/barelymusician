@@ -102,6 +102,7 @@ TEST(EngineTest, DestroyTaskCopies) {
   // Validate that the task callback is released only once.
   std::array<int, 2> begin_counts = {0, 0};
   std::vector<Task> tasks;
+  tasks.reserve(2);
   for (int i = 0; i < 2; ++i) {
     tasks.push_back(performer.CreateTask(0.0, 1.0, 0, [&, i](TaskEventType type) {
       if (type == TaskEventType::kBegin) {

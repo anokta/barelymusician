@@ -2,9 +2,9 @@
 #define BARELYMUSICIAN_DSP_ENVELOPE_H_
 
 #include <algorithm>
-#include <cassert>
 #include <cstdint>
 
+#include "core/constants.h"
 #include "core/control.h"
 
 namespace barely {
@@ -35,7 +35,7 @@ class Envelope {
     float release_coeff_ = 0.0f;
   };
 
-  float Next(const Adr& adr, float sustain) noexcept {
+  [[nodiscard]] float Next(const Adr& adr, float sustain) noexcept {
     float target = 0.0f;
     float coeff = 0.0f;
 
@@ -79,8 +79,6 @@ class Envelope {
         break;
       case State::kIdle:
         return 0.0f;
-      default:
-        break;
     }
 
     const float output = current_;

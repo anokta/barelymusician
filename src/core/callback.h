@@ -8,9 +8,6 @@ struct Callback {
   CallbackType callback = nullptr;
   void* user_data = nullptr;
 
-  // NOLINTNEXTLINE(misc-explicit-constructor)
-  constexpr operator bool() const noexcept { return callback; }
-
   template <typename... CallbackArgs>
   constexpr void operator()(CallbackArgs... args) const noexcept {
     if (callback) {

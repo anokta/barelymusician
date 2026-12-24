@@ -4,8 +4,6 @@
 #include <cassert>
 #include <cstdint>
 
-#include "core/rng.h"
-
 namespace barely {
 
 inline constexpr float kOscSkewRange = 0.25f;

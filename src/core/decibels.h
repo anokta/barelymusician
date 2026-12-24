@@ -1,5 +1,5 @@
-#ifndef BARELYMUSICIAN_DSP_DECIBELS_H_
-#define BARELYMUSICIAN_DSP_DECIBELS_H_
+#ifndef BARELYMUSICIAN_CORE_DECIBELS_H_
+#define BARELYMUSICIAN_CORE_DECIBELS_H_
 
 #include <cmath>
 
@@ -9,7 +9,7 @@ inline constexpr float kMinDecibels = -60.0f;
 
 inline float AmplitudeToDecibels(float amplitude) noexcept {
   // decibels = 20 * log(amplitude).
-  return (amplitude > 0.0) ? 20.0f * std::log10(amplitude) : kMinDecibels;
+  return (amplitude > 0.0f) ? 20.0f * std::log10(amplitude) : kMinDecibels;
 }
 
 inline float DecibelsToAmplitude(float decibels) noexcept {
@@ -19,4 +19,4 @@ inline float DecibelsToAmplitude(float decibels) noexcept {
 
 }  // namespace barely
 
-#endif  // BARELYMUSICIAN_DSP_DECIBELS_H_
+#endif  // BARELYMUSICIAN_CORE_DECIBELS_H_

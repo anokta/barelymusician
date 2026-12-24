@@ -12,6 +12,7 @@ namespace barely {
 template <typename EngineType, typename RealType>
 class Rng {
  public:
+  // NOLINTNEXTLINE(bugprone-random-generator-seed)
   Rng() noexcept : engine_(static_cast<uint32_t>(std::time(nullptr))) {}
 
   void ResetSeed(int32_t seed) noexcept { engine_.seed(static_cast<uint32_t>(seed)); }

@@ -17,7 +17,7 @@ namespace barely {
 class DenormalGuard {
  public:
   DenormalGuard() noexcept {
-#if defined(BARELY_DENORMAL_GUARD_SSE)
+#ifdef BARELY_DENORMAL_GUARD_SSE
     state_ = _mm_getcsr();
     _mm_setcsr(state_ | kFlushToZeroBits);
 #elif defined(BARELY_DENORMAL_GUARD_AARCH64)
@@ -27,7 +27,7 @@ class DenormalGuard {
   }
 
   ~DenormalGuard() noexcept {
-#if defined(BARELY_DENORMAL_GUARD_SSE)
+#ifdef BARELY_DENORMAL_GUARD_SSE
     _mm_setcsr(state_);
 #elif defined(BARELY_DENORMAL_GUARD_AARCH64)
     __asm__ __volatile__("msr fpcr, %0" : : "r"(state_));
@@ -41,7 +41,7 @@ class DenormalGuard {
   DenormalGuard& operator=(DenormalGuard&& other) noexcept = delete;
 
  private:
-#if defined(BARELY_DENORMAL_GUARD_SSE)
+#ifdef BARELY_DENORMAL_GUARD_SSE
   // Flush-to-zero and denormals-are-zero bits.
   static constexpr unsigned int kFlushToZeroBits = 0x8040;
   unsigned int state_ = 0;

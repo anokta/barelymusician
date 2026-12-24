@@ -3,7 +3,6 @@
 
 #include <barelymusician.h>
 
-#include <array>
 #include <cstdint>
 #include <variant>
 
@@ -31,7 +30,7 @@ struct InstrumentDestroyCmd {
 struct InstrumentControlCmd {
   uint32_t instrument_index = kInvalidIndex;
   BarelyInstrumentControlType type = BarelyInstrumentControlType_kCount;
-  float value;
+  float value = 0.0f;
 };
 
 struct NoteControlCmd {

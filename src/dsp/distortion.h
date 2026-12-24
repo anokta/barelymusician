@@ -1,8 +1,6 @@
 #ifndef BARELYMUSICIAN_DSP_DISTORTION_H_
 #define BARELYMUSICIAN_DSP_DISTORTION_H_
 
-#include <barelymusician.h>
-
 #include <cassert>
 #include <cmath>
 

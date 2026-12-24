@@ -10,7 +10,7 @@ Checks: >
   concurrency-*,
 
   google-*,
-  -google-explicit-constructor
+  -google-explicit-constructor,
 
   misc-*,
 

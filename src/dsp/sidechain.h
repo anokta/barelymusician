@@ -25,8 +25,7 @@ class Sidechain {
     for (int channel = 0; channel < kStereoChannelCount; ++channel) {
       float sidechain_db = AmplitudeToDecibels(std::abs(sidechain_frame[channel]));
       if (sidechain_db > params.threshold_db) {
-        const float overshoot_db = sidechain_db - params.threshold_db;
-        sidechain_db = overshoot_db / params.ratio - overshoot_db;
+        sidechain_db = params.slope * (params.threshold_db - sidechain_db);
       } else {
         sidechain_db = 0.0f;  // no gain reduction
       }

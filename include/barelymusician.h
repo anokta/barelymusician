@@ -41,8 +41,8 @@
 ///   // Create a new instrument.
 ///   auto instrument = engine.CreateInstrument();
 ///
-///   // Set the instrument to use full oscillator mix.
-///   instrument.SetControl(barely::InstrumentControlType::kOscMix, /*value=*/1.0f);
+///   // Set the instrument gain.
+///   instrument.SetControl(barely::InstrumentControlType::kGain, /*value=*/0.5f);
 ///
 ///   // Set an instrument note on.
 ///   // Notes are expressed as octaves relative to middle C. Fractional values adjust the frequency
@@ -115,9 +115,9 @@
 ///   // Create a new instrument.
 ///   const uint32_t instrument_id = BarelyEngine_CreateInstrument(engine);
 ///
-///   // Set the instrument to use full oscillator mix.
-///   BarelyInstrument_SetControl(engine, instrument_id, BarelyInstrumentControlType_kOscMix,
-///                               /*value=*/1.0f);
+///   // Set the instrument gain.
+///   BarelyInstrument_SetControl(engine, instrument_id, BarelyInstrumentControlType_kGain,
+///                               /*value=*/0.5f);
 ///
 ///   // Set an instrument note on.
 ///   // Notes are expressed as octaves relative to middle C. Fractional values adjust the frequency
@@ -208,32 +208,32 @@
       .max_performer_count = 100,                 \
       .max_task_count = 4000,                     \
       .max_slice_count = 256,                     \
-      .max_voice_count = 200,                     \
+      .max_voice_count = 256,                     \
   }
 
 /// Engine control types.
 #define BARELY_ENGINE_CONTROL_TYPES(EngineControlType, X)                           \
   X(EngineControlType, Gain, 1.0f, 0.0f, 1.0f, "Gain")                              \
   X(EngineControlType, CompMix, 1.0f, 0.0f, 1.0f, "Compressor Mix")                 \
-  X(EngineControlType, CompAttack, 0.0f, 0.0f, 8.0f, "Compressor Attack")           \
-  X(EngineControlType, CompRelease, 0.0f, 0.0f, 8.0f, "Compressor Release")         \
+  X(EngineControlType, CompAttack, 0.01f, 0.0f, 8.0f, "Compressor Attack")          \
+  X(EngineControlType, CompRelease, 0.2f, 0.0f, 8.0f, "Compressor Release")         \
   X(EngineControlType, CompThreshold, 1.0f, 0.0f, 1.0f, "Compressor Threshold")     \
   X(EngineControlType, CompRatio, 0.0f, 0.0f, 1.0f, "Compressor Ratio")             \
   X(EngineControlType, DelayMix, 1.0f, 0.0f, 1.0f, "Delay Mix")                     \
-  X(EngineControlType, DelayTime, 0.0f, 0.0f, 4.0f, "Delay Time")                   \
-  X(EngineControlType, DelayFeedback, 0.0f, 0.0f, 1.0f, "Delay Feedback")           \
+  X(EngineControlType, DelayTime, 0.5f, 0.0f, 4.0f, "Delay Time")                   \
+  X(EngineControlType, DelayFeedback, 0.2f, 0.0f, 1.0f, "Delay Feedback")           \
   X(EngineControlType, DelayLpfCutoff, 1.0f, 0.0f, 1.0f, "Delay LPF Cutoff")        \
   X(EngineControlType, DelayHpfCutoff, 0.0f, 0.0f, 1.0f, "Delay HPF Cutoff")        \
   X(EngineControlType, DelayPingPong, 0.0f, 0.0f, 1.0f, "Delay Ping-Pong")          \
   X(EngineControlType, DelayReverbSend, 0.0f, 0.0f, 2.0f, "Delay Reverb Send")      \
   X(EngineControlType, ReverbMix, 1.0f, 0.0f, 1.0f, "Reverb Mix")                   \
-  X(EngineControlType, ReverbDamping, 0.0f, 0.0f, 1.0f, "Reverb Damping")           \
-  X(EngineControlType, ReverbRoomSize, 0.0f, 0.0f, 1.0f, "Reverb Room Size")        \
+  X(EngineControlType, ReverbDamping, 0.25f, 0.0f, 1.0f, "Reverb Damping")          \
+  X(EngineControlType, ReverbRoomSize, 0.5f, 0.0f, 1.0f, "Reverb Room Size")        \
   X(EngineControlType, ReverbStereoWidth, 1.0f, 0.0f, 1.0f, "Reverb Stereo Width")  \
   X(EngineControlType, ReverbFreeze, 0, 0, 1, "Reverb Freeze")                      \
   X(EngineControlType, SidechainMix, 1.0f, 0.0f, 1.0f, "Sidechain Mix")             \
-  X(EngineControlType, SidechainAttack, 0.0f, 0.0f, 8.0f, "Sidechain Attack")       \
-  X(EngineControlType, SidechainRelease, 0.0f, 0.0f, 8.0f, "Sidechain Release")     \
+  X(EngineControlType, SidechainAttack, 0.01f, 0.0f, 8.0f, "Sidechain Attack")      \
+  X(EngineControlType, SidechainRelease, 0.2f, 0.0f, 8.0f, "Sidechain Release")     \
   X(EngineControlType, SidechainThreshold, 1.0f, 0.0f, 1.0f, "Sidechain Threshold") \
   X(EngineControlType, SidechainRatio, 0.0f, 0.0f, 1.0f, "Sidechain Ratio")
 BARELY_ENUM(EngineControlType, BARELY_ENGINE_CONTROL_TYPES)
@@ -246,9 +246,9 @@ BARELY_ENUM(EngineControlType, BARELY_ENGINE_CONTROL_TYPES)
   X(InstrumentControlType, Attack, 0.0f, 0.0f, 8.0f, "Envelope Attack")                \
   X(InstrumentControlType, Decay, 0.0f, 0.0f, 8.0f, "Envelope Decay")                  \
   X(InstrumentControlType, Sustain, 1.0f, 0.0f, 1.0f, "Envelope Sustain")              \
-  X(InstrumentControlType, Release, 0.0f, 0.0f, 8.0f, "Envelope Release")              \
+  X(InstrumentControlType, Release, 0.2f, 0.0f, 8.0f, "Envelope Release")              \
   X(InstrumentControlType, SliceMode, 0, 0, BarelySliceMode_kCount - 1, "Slice Mode")  \
-  X(InstrumentControlType, OscMix, 0.0f, 0.0f, 1.0f, "Oscillator Mix")                 \
+  X(InstrumentControlType, OscMix, 1.0f, 0.0f, 1.0f, "Oscillator Mix")                 \
   X(InstrumentControlType, OscMode, 0, 0, BarelyOscMode_kCount - 1, "Oscillator Mode") \
   X(InstrumentControlType, OscNoiseMix, 0.0f, 0.0f, 1.0f, "Oscillator Noise Mix")      \
   X(InstrumentControlType, OscPitchShift, 0.0f, -2.0f, 2.0f, "Oscillator Pitch Shift") \
@@ -264,11 +264,11 @@ BARELY_ENUM(EngineControlType, BARELY_ENGINE_CONTROL_TYPES)
   X(InstrumentControlType, ChorusMix, 0.0f, 0.0f, 1.0f, "Chorus Mix")                  \
   X(InstrumentControlType, ChorusDepth, 0.5f, 0.0f, 1.0f, "Chorus Depth")              \
   X(InstrumentControlType, ChorusRate, 0.5f, 0.0f, 1.0f, "Chorus Rate")                \
-  X(InstrumentControlType, DelaySend, 0.0f, 0.0f, 1.0f, "Delay Send")                  \
+  X(InstrumentControlType, DelaySend, 0.0f, 0.0f, 2.0f, "Delay Send")                  \
   X(InstrumentControlType, ReverbSend, 0.0f, 0.0f, 2.0f, "Reverb Send")                \
   X(InstrumentControlType, SidechainSend, 0.0f, -1.0f, 1.0f, "Sidechain Send")         \
   X(InstrumentControlType, Retrigger, 0, 0, 1, "Retrigger")                            \
-  X(InstrumentControlType, VoiceCount, 8, 1, 16, "Voice Count")
+  X(InstrumentControlType, VoiceCount, 16, 1, 32, "Voice Count")
 BARELY_ENUM(InstrumentControlType, BARELY_INSTRUMENT_CONTROL_TYPES)
 
 /// Note control types.

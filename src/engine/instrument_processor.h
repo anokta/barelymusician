@@ -202,15 +202,16 @@ class InstrumentProcessor {
       }
     }
 
-    delay_frame[0] += send_params.delay_send * left_output;
-    delay_frame[1] += send_params.delay_send * right_output;
+    const float delay_scale = std::min(send_params.delay_send, 1.0f);
+    delay_frame[0] += delay_scale * left_output;
+    delay_frame[1] += delay_scale * right_output;
 
-    const float wet_scale = std::min(send_params.reverb_send, 1.0f);
-    reverb_frame[0] += wet_scale * left_output;
-    reverb_frame[1] += wet_scale * right_output;
+    const float reverb_scale = std::min(send_params.reverb_send, 1.0f);
+    reverb_frame[0] += reverb_scale * left_output;
+    reverb_frame[1] += reverb_scale * right_output;
 
-    const float dry_scale =
-        (send_params.reverb_send <= 1.0f) ? 1.0f : (2.0f - send_params.reverb_send);
+    const float dry_scale = std::min(2.0f - send_params.delay_send, 1.0f) *
+                            std::min(2.0f - send_params.reverb_send, 1.0f);
     output_frame[0] += dry_scale * left_output;
     output_frame[1] += dry_scale * right_output;
   }
@@ -257,11 +258,14 @@ class InstrumentProcessor {
     if (voice.params.osc_mix > 0.0f) {
       float osc_sample = 0.0f;
       if (voice.params.osc_noise_mix < 1.0f) {
-        const float osc_skew_scale = 1.0f + voice.params.osc_skew;
-        const float skewed_osc_phase = std::min(1.0f, osc_skew_scale * voice.osc_phase);
-        osc_sample =
-            engine_.osc_wavetable.GenerateSample(voice.params.osc_shape, skewed_osc_phase,
-                                                 std::max(osc_skew_scale, 1.0f) * osc_increment);
+        const bool is_before_skew_point = voice.osc_phase < voice.params.osc_skew_point;
+        const float osc_skew_slope = voice.params.osc_skew_slopes[is_before_skew_point ? 0 : 1];
+        const float skewed_osc_phase =
+            is_before_skew_point
+                ? osc_skew_slope * voice.osc_phase
+                : 0.5f + osc_skew_slope * (voice.osc_phase - voice.params.osc_skew_point);
+        osc_sample = engine_.osc_wavetable.GenerateSample(voice.params.osc_shape, skewed_osc_phase,
+                                                          osc_skew_slope * osc_increment);
       }
       if (voice.params.osc_noise_mix > 0.0f) {
         osc_sample = std::lerp(osc_sample, GenerateNoiseSample(engine_.audio_rng),
@@ -276,13 +280,14 @@ class InstrumentProcessor {
     }
 
     float slice_increment = voice.params.slice_increment;
-    if (slice_increment > 0.0f) {
+    if (slice_increment > 0.0f && slice != nullptr &&
+        (is_slice_looping || voice.slice_position.index < slice->sample_count)) {
       if (instrument_params.osc_mode == BarelyOscMode_kFm) {
         slice_increment = std::max(slice_increment + osc_output * slice_increment, 0.0f);
       }
-      voice.slice_position.Advance(slice_increment);
-      if (is_slice_looping && slice != nullptr &&
-          voice.slice_position.index >= slice->sample_count) {
+      voice.slice_position.Advance(
+          std::min(slice_increment, static_cast<float>(slice->sample_count)));
+      if (is_slice_looping && voice.slice_position.index >= slice->sample_count) {
         voice.slice_position.index %= slice->sample_count;
       }
     }
@@ -309,9 +314,8 @@ class InstrumentProcessor {
 
     output *= voice.params.gain;
 
-    const float left_gain = 0.5f * (1.0f - voice.params.stereo_pan);
-    instrument_frame[0] += left_gain * output;
-    instrument_frame[1] += (1.0f - left_gain) * output;
+    instrument_frame[0] += voice.params.stereo_gains[0] * output;
+    instrument_frame[1] += voice.params.stereo_gains[1] * output;
 
     voice.Approach(instrument_params.voice_params, engine_.smoothing_coeff);
   }

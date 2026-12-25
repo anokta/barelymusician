@@ -17,40 +17,41 @@
 
 namespace barely::godot {
 
-#define BARELY_GODOT_INSTRUMENT_CONTROLS(ClassName, X)               \
-  /*X(ClassName, Gain, gain, float, 1.0f)*/                          \
-  X(ClassName, PitchShift, pitch_shift, float, 0.0f)                 \
-  /*X(ClassName, StereoPan, stereo_pan, float, 0.0f)*/               \
-  X(ClassName, Attack, attack, float, 0.05f)                         \
-  X(ClassName, Decay, decay, float, 0.0f)                            \
-  X(ClassName, Sustain, sustain, float, 1.0f)                        \
-  X(ClassName, Release, release, float, 0.2f)                        \
-  X(ClassName, SliceMode, slice_mode, int, BarelySliceMode_kSustain) \
-  X(ClassName, OscMix, osc_mix, float, 1.0f)                         \
-  X(ClassName, OscMode, osc_mode, int, BarelyOscMode_kCrossfade)     \
-  X(ClassName, OscNoiseMix, osc_noise_mix, float, 0.0f)              \
-  X(ClassName, OscPitchShift, osc_pitch_shift, float, 0.0f)          \
-  X(ClassName, OscShape, osc_shape, float, 0.0f)                     \
-  X(ClassName, OscSkew, osc_skew, float, 0.0f)                       \
-  X(ClassName, CrushDepth, crush_depth, float, 0.0f)                 \
-  X(ClassName, CrushRate, crush_rate, float, 0.0f)                   \
-  X(ClassName, DistortionMix, distortion_mix, float, 0.0f)           \
-  X(ClassName, DistortionDrive, distortion_drive, float, 0.0f)       \
-  X(ClassName, FilterCutoff, filter_cutoff, float, 1.0f)             \
-  X(ClassName, FilterResonance, filter_resonance, float, 0.5f)       \
-  X(ClassName, FilterTone, filter_tone, float, 0.0f)                 \
-  X(ClassName, ChorusMix, chorus_mix, float, 0.0f)                   \
-  X(ClassName, ChorusDepth, chorus_depth, float, 0.5f)               \
-  X(ClassName, ChorusRate, chorus_rate, float, 0.5f)                 \
-  X(ClassName, DelaySend, delay_send, float, 0.0f)                   \
-  X(ClassName, ReverbSend, reverb_send, float, 0.0f)                 \
-  X(ClassName, SidechainSend, sidechain_send, float, 0.0f)           \
-  X(ClassName, Retrigger, retrigger, bool, false)                    \
-  X(ClassName, VoiceCount, voice_count, int, 8)
+#define BARELY_GODOT_INSTRUMENT_CONTROLS(ClassName, X)   \
+  /*X(ClassName, Gain, gain, float)*/                    \
+  X(ClassName, PitchShift, pitch_shift, float)           \
+  /*X(ClassName, StereoPan, stereo_pan, float)*/         \
+  X(ClassName, Attack, attack, float)                    \
+  X(ClassName, Decay, decay, float)                      \
+  X(ClassName, Sustain, sustain, float)                  \
+  X(ClassName, Release, release, float)                  \
+  X(ClassName, SliceMode, slice_mode, int)               \
+  X(ClassName, OscMix, osc_mix, float)                   \
+  X(ClassName, OscMode, osc_mode, int)                   \
+  X(ClassName, OscNoiseMix, osc_noise_mix, float)        \
+  X(ClassName, OscPitchShift, osc_pitch_shift, float)    \
+  X(ClassName, OscShape, osc_shape, float)               \
+  X(ClassName, OscSkew, osc_skew, float)                 \
+  X(ClassName, CrushDepth, crush_depth, float)           \
+  X(ClassName, CrushRate, crush_rate, float)             \
+  X(ClassName, DistortionMix, distortion_mix, float)     \
+  X(ClassName, DistortionDrive, distortion_drive, float) \
+  X(ClassName, FilterCutoff, filter_cutoff, float)       \
+  X(ClassName, FilterResonance, filter_resonance, float) \
+  X(ClassName, FilterTone, filter_tone, float)           \
+  X(ClassName, ChorusMix, chorus_mix, float)             \
+  X(ClassName, ChorusDepth, chorus_depth, float)         \
+  X(ClassName, ChorusRate, chorus_rate, float)           \
+  X(ClassName, DelaySend, delay_send, float)             \
+  X(ClassName, ReverbSend, reverb_send, float)           \
+  X(ClassName, SidechainSend, sidechain_send, float)     \
+  X(ClassName, Retrigger, retrigger, bool)               \
+  X(ClassName, VoiceCount, voice_count, int)
 
-#define BARELY_DECLARE_GODOT_INSTRUMENT_CONTROL(ClassName, Name, name, type, default)              \
+#define BARELY_DECLARE_GODOT_INSTRUMENT_CONTROL(ClassName, Name, name, type)                       \
  private:                                                                                          \
-  type name##_ = default;                                                                          \
+  type name##_ =                                                                                   \
+      static_cast<type>(kInstrumentControlDefaults[BarelyInstrumentControlType_k##Name]);          \
                                                                                                    \
  public:                                                                                           \
   void set_##name(type name) {                                                                     \
@@ -108,8 +109,8 @@ struct BarelyInstrumentState {
 
 class BarelyInstrument : public ::godot::Node {
   BARELY_DECLARE_GODOT_INSTRUMENT(BarelyInstrument, ::godot::Node);
-  BARELY_DECLARE_GODOT_INSTRUMENT_CONTROL(BarelyInstrument, Gain, gain, float, 1.0f);
-  BARELY_DECLARE_GODOT_INSTRUMENT_CONTROL(BarelyInstrument, StereoPan, stereo_pan, float, 0.0f);
+  BARELY_DECLARE_GODOT_INSTRUMENT_CONTROL(BarelyInstrument, Gain, gain, float);
+  BARELY_DECLARE_GODOT_INSTRUMENT_CONTROL(BarelyInstrument, StereoPan, stereo_pan, float);
 };
 
 class BarelyInstrument2D : public ::godot::Node2D {

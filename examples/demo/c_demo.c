@@ -75,7 +75,6 @@ int main(void) {
 
   g_instrument_id = BarelyEngine_CreateInstrument(engine);
   BarelyInstrument_SetControl(engine, g_instrument_id, BarelyInstrumentControlType_kGain, kGain);
-  BarelyInstrument_SetControl(engine, g_instrument_id, BarelyInstrumentControlType_kOscMix, 1.0f);
   BarelyInstrument_SetControl(engine, g_instrument_id, BarelyInstrumentControlType_kOscShape,
                               kOscShape);
   BarelyInstrument_SetControl(engine, g_instrument_id, BarelyInstrumentControlType_kAttack,

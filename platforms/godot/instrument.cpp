@@ -61,9 +61,6 @@ void ReadSamples(const uint8_t* bytes, int byte_count, int channel_count, float 
 #define BARELY_BIND_GODOT_INSTRUMENT_CONTROL(ClassName, Name, name, ...)                 \
   ClassDB::bind_method(D_METHOD(BARELY_STR(set_##name), #name), &ClassName::set_##name); \
   ClassDB::bind_method(D_METHOD(BARELY_STR(get_##name)), &ClassName::get_##name);
-#define BARELY_SET_DEFAULT_GODOT_INSTRUMENT_CONTROL(ClassName, Name, name, type, default)       \
-  BarelyInstrument_SetControl(BarelyEngine::get_singleton()->get(), state_.get_instrument_id(), \
-                              BarelyInstrumentControlType_k##Name, static_cast<float>(name##_));
 
 #define BARELY_ADD_GODOT_INSTRUMENT_CONTROL_PROPERTY(VariantType, Name, name, options)           \
   ADD_PROPERTY(                                                                                  \
@@ -269,11 +266,7 @@ void BarelyInstrumentState::set_slices(const TypedArray<Ref<BarelySliceResource>
   on_slice_changed();
 }
 
-BarelyInstrument::BarelyInstrument() : state_(*this) {
-  BARELY_SET_DEFAULT_GODOT_INSTRUMENT_CONTROL(BarelyInstrument, Gain, gain, float, 1.0f);
-  BARELY_GODOT_INSTRUMENT_CONTROLS(BarelyInstrument, BARELY_SET_DEFAULT_GODOT_INSTRUMENT_CONTROL);
-  BARELY_SET_DEFAULT_GODOT_INSTRUMENT_CONTROL(BarelyInstrument, StereoPan, stereo_pan, float, 0.0f);
-}
+BarelyInstrument::BarelyInstrument() : state_(*this) {}
 
 void BarelyInstrument::_bind_methods() {
   BARELY_BIND_GODOT_INSTRUMENT_CONTROL(BarelyInstrument, Gain, gain);
@@ -284,7 +277,6 @@ void BarelyInstrument::_bind_methods() {
 }
 
 BarelyInstrument2D::BarelyInstrument2D() : state_(*this) {
-  BARELY_GODOT_INSTRUMENT_CONTROLS(BarelyInstrument2D, BARELY_SET_DEFAULT_GODOT_INSTRUMENT_CONTROL);
   auto* engine = BarelyEngine::get_singleton()->get();
   BarelyInstrument_SetControl(engine, state_.get_instrument_id(), BarelyInstrumentControlType_kGain,
                               spatial_gain_);
@@ -352,7 +344,6 @@ void BarelyInstrument2D::_bind_methods() {
 }
 
 BarelyInstrument3D::BarelyInstrument3D() : state_(*this) {
-  BARELY_GODOT_INSTRUMENT_CONTROLS(BarelyInstrument3D, BARELY_SET_DEFAULT_GODOT_INSTRUMENT_CONTROL);
   auto* engine = BarelyEngine::get_singleton()->get();
   BarelyInstrument_SetControl(engine, state_.get_instrument_id(), BarelyInstrumentControlType_kGain,
                               spatial_gain_);

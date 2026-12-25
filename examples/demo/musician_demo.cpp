@@ -241,7 +241,6 @@ int main() {
     instruments.emplace_back(engine.CreateInstrument());
     auto& instrument = instruments.back();
     instrument.SetControl(InstrumentControlType::kGain, gain);
-    instrument.SetControl(InstrumentControlType::kOscMix, 1.0f);
     if (shape < 0.0f) {
       instrument.SetControl(InstrumentControlType::kOscNoiseMix, 1.0f);
     } else {
@@ -307,6 +306,7 @@ int main() {
   instruments.emplace_back(engine.CreateInstrument());
   auto& percussion = instruments.back();
   percussion.SetControl(InstrumentControlType::kGain, 1.0f);
+  percussion.SetControl(InstrumentControlType::kOscMix, 0.0f);
   percussion.SetControl(InstrumentControlType::kAttack, 0.0f);
   percussion.SetControl(InstrumentControlType::kRetrigger, true);
   percussion.SetControl(InstrumentControlType::kSliceMode, SliceMode::kOnce);

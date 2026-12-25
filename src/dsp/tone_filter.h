@@ -27,7 +27,7 @@ struct ToneFilterParams {
 
   void SetCutoff(float sample_rate, float cutoff) noexcept {
     const float max_freq = 0.49f * sample_rate;
-    const float freq = GetFrequency(cutoff, max_freq);
+    const float freq = std::min(GetFrequency(cutoff), max_freq);
     g = std::tan(std::numbers::pi_v<float> * freq / sample_rate);
     UpdateA();
 

@@ -52,6 +52,8 @@ TEST(EngineProcessorTest, PlayNote) {
   adr.SetRelease(kSampleRate, 0.0f);
 
   engine.ScheduleCmd(
+      InstrumentControlCmd{kInstrumentIndex, BarelyInstrumentControlType_kOscMix, 0.0f});
+  engine.ScheduleCmd(
       InstrumentControlCmd{kInstrumentIndex, BarelyInstrumentControlType_kRelease, 0.0f});
 
   ToneFilter filters[kStereoChannelCount];
@@ -167,6 +169,8 @@ TEST(EngineProcessorTest, PlayNoteAfterVoiceEnds) {
     engine.ScheduleCmd(cmd);
   };
   schedule_cmd(0, InstrumentCreateCmd{kInstrumentIndex});
+  schedule_cmd(0,
+               InstrumentControlCmd{kInstrumentIndex, BarelyInstrumentControlType_kRelease, 0.0f});
   schedule_cmd(
       0, InstrumentControlCmd{kInstrumentIndex, BarelyInstrumentControlType_kVoiceCount, 2.0f});
   schedule_cmd(0, NoteOnCmd{kInstrumentIndex, kHeldPitch});
@@ -204,7 +208,7 @@ TEST(EngineProcessorTest, PlayNoteWithChorus) {
     };
     schedule_cmd(0, InstrumentCreateCmd{kInstrumentIndex});
     for (const auto& [type, value] : {
-             std::pair{BarelyInstrumentControlType_kOscMix, 1.0f},
+             std::pair{BarelyInstrumentControlType_kRelease, 0.0f},
              std::pair{BarelyInstrumentControlType_kChorusMix, chorus_mix},
              std::pair{BarelyInstrumentControlType_kChorusDepth, 0.0f},
          }) {

@@ -115,7 +115,6 @@ int main() {
     }
     // Set the instrument settings.
     instrument.SetControl(InstrumentControlType::kGain, kInstrumentGain);
-    instrument.SetControl(InstrumentControlType::kOscMix, 1.0f);
     instrument.SetControl(InstrumentControlType::kOscShape, kInstrumentOscShape);
     instrument.SetControl(InstrumentControlType::kAttack, kInstrumentEnvelopeAttack);
     instrument.SetControl(InstrumentControlType::kRelease, kInstrumentEnvelopeRelease);

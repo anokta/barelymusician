@@ -13,17 +13,12 @@ namespace barely {
 struct CompressorParams {
   float mix = 1.0f;
   float threshold_db = 0.0f;
-  float ratio = 1.0f;
+  float slope = 0.0f;  // 1 - 1 / ratio
 
   void Approach(const CompressorParams& params, float coeff) noexcept {
     ApproachValue(mix, params.mix, coeff);
     ApproachValue(threshold_db, params.threshold_db, coeff);
-    ApproachValue(ratio, params.ratio, coeff);
-  }
-
-  void SetRatio(float normalized_ratio) noexcept {
-    static constexpr float kCompRatioRange = 31.0f;  // [1.0f, 32.0f]
-    ratio = 1.0f + normalized_ratio * kCompRatioRange;
+    ApproachValue(slope, params.slope, coeff);
   }
 };
 
@@ -37,8 +32,7 @@ class Compressor {
     peak_db_ = input_peak_db + coeff * (peak_db_ - input_peak_db);
 
     if (peak_db_ > params.threshold_db) {
-      const float gain = DecibelsToAmplitude(
-          params.threshold_db + (peak_db_ - params.threshold_db) / params.ratio - peak_db_);
+      const float gain = DecibelsToAmplitude(params.slope * (params.threshold_db - peak_db_));
       for (int channel = 0; channel < kStereoChannelCount; ++channel) {
         frame[channel] = std::lerp(frame[channel], frame[channel] * gain, params.mix);
       }

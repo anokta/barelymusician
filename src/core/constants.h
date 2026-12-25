@@ -17,6 +17,9 @@ inline constexpr float kMaxDelayFeedback = 0.9995f;
 // Maximum number of frames to process per block.
 inline constexpr int32_t kMaxBlockFrameCount = 64;
 
+// Maximum filter frequency in hertz.
+inline constexpr float kMaxFilterFreq = 24000.0f;
+
 // Minimum filter frequency in hertz.
 inline constexpr float kMinFilterFreq = 20.0f;
 

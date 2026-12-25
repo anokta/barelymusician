@@ -10,7 +10,6 @@
 
 #include "core/constants.h"
 #include "core/control.h"
-#include "dsp/sample_generators.h"
 
 namespace barely {
 
@@ -26,7 +25,8 @@ void InstrumentProcessor::SetControl(uint32_t instrument_index, BarelyInstrument
       params.UpdatePitchIncrements(engine_.sample_rate);
       break;
     case BarelyInstrumentControlType_kStereoPan:
-      params.voice_params.stereo_pan = value;
+      params.voice_params.stereo_gains[0] = 0.5f * std::sqrt(1.0f - value);
+      params.voice_params.stereo_gains[1] = 0.5f * std::sqrt(1.0f + value);
       break;
     case BarelyInstrumentControlType_kAttack:
       params.adr.SetAttack(engine_.sample_rate, value);
@@ -59,9 +59,10 @@ void InstrumentProcessor::SetControl(uint32_t instrument_index, BarelyInstrument
     case BarelyInstrumentControlType_kOscShape:
       params.voice_params.osc_shape = value;
       break;
-    case BarelyInstrumentControlType_kOscSkew:
-      params.voice_params.osc_skew = value * kOscSkewRange;
-      break;
+    case BarelyInstrumentControlType_kOscSkew: {
+      static constexpr float kOscSkewRange = 0.45f;  // of the phase
+      params.voice_params.SetOscSkewPoint(0.5f - kOscSkewRange * value);
+    } break;
     case BarelyInstrumentControlType_kCrushDepth:
       params.voice_params.bit_crusher_range = std::pow(2.0f, (1.0f - value) * 15.0f);
       break;
@@ -74,8 +75,8 @@ void InstrumentProcessor::SetControl(uint32_t instrument_index, BarelyInstrument
       params.voice_params.distortion_mix = value;
       break;
     case BarelyInstrumentControlType_kDistortionDrive: {
-      static constexpr float kDistortionDriveRange = 19.0f;
-      params.voice_params.distortion_drive = 1.0f + kDistortionDriveRange * value;
+      static constexpr float kMaxDistortionDrive = 20.0f;
+      params.voice_params.distortion_drive = std::pow(kMaxDistortionDrive, value);
     } break;
     case BarelyInstrumentControlType_kDelaySend:
       params.target_send_params.delay_send = value;

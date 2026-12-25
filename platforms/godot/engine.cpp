@@ -45,7 +45,7 @@ using ::godot::Variant;
 #define BARELY_BIND_GODOT_ENGINE_CONTROL(Name, name, ...)                                   \
   ClassDB::bind_method(D_METHOD(BARELY_STR(set_##name), #name), &BarelyEngine::set_##name); \
   ClassDB::bind_method(D_METHOD(BARELY_STR(get_##name)), &BarelyEngine::get_##name);
-#define BARELY_SET_DEFAULT_GODOT_ENGINE_CONTROL(Name, name, type, default) \
+#define BARELY_SET_DEFAULT_GODOT_ENGINE_CONTROL(Name, name, ...) \
   BarelyEngine_SetControl(engine_, BarelyEngineControlType_k##Name, static_cast<float>(name##_));
 
 static constexpr int32_t kStereoChannelCount = 2;

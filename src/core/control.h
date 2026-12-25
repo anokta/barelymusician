@@ -36,12 +36,13 @@ inline void ApproachValue(float& current_value, float target_value, float coeff)
   current_value = target_value + coeff * (current_value - target_value);
 }
 
-[[nodiscard]] inline float GetCoefficient(float sample_rate, float seconds) noexcept {
+[[nodiscard]] inline float GetCoefficient(float sample_rate, float seconds,
+                                          float epsilon = kEnvelopeEpsilon) noexcept {
   const float samples = sample_rate * seconds;
-  return (samples > 0.0f) ? std::pow(kEnvelopeEpsilon, 1.0f / samples) : 0.0f;
+  return (samples > 0.0f) ? std::pow(epsilon, 1.0f / samples) : 0.0f;
 }
 
-[[nodiscard]] inline float GetFrequency(float cutoff, float max_freq) noexcept {
+[[nodiscard]] inline float GetFrequency(float cutoff, float max_freq = kMaxFilterFreq) noexcept {
   static constexpr float kMinFreqInverse = 1.0f / kMinFilterFreq;
   return std::min(kMinFilterFreq * std::pow(max_freq * kMinFreqInverse, cutoff), max_freq);
 }

@@ -67,8 +67,13 @@ struct VoiceState {
     ApproachValue(params.osc_mix, new_params.osc_mix, coeff);
     ApproachValue(params.osc_noise_mix, new_params.osc_noise_mix, coeff);
     ApproachValue(params.osc_shape, new_params.osc_shape, coeff);
-    ApproachValue(params.osc_skew, new_params.osc_skew, coeff);
-    ApproachValue(params.stereo_pan, new_params.stereo_pan, coeff);
+    if (params.osc_skew_point != new_params.osc_skew_point) {
+      float osc_skew_point = params.osc_skew_point;
+      ApproachValue(osc_skew_point, new_params.osc_skew_point, coeff);
+      params.SetOscSkewPoint(osc_skew_point);
+    }
+    ApproachValue(params.stereo_gains[0], new_params.stereo_gains[0], coeff);
+    ApproachValue(params.stereo_gains[1], new_params.stereo_gains[1], coeff);
     ApproachValue(params.osc_increment, note_params.osc_increment * new_params.osc_increment,
                   coeff);
     ApproachValue(params.slice_increment, note_params.slice_increment * new_params.slice_increment,

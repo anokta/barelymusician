@@ -21,6 +21,7 @@ function(add_barelymusician_target target_name)
     target_compile_options(
       ${target_name} PRIVATE
       -ffast-math
+      -fno-finite-math-only
       $<$<CONFIG:RELEASE>: -O3 -fomit-frame-pointer>
     )
   endif()

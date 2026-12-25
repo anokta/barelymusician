@@ -682,7 +682,7 @@ namespace Barely {
             maxPerformerCount = 100,
             maxTaskCount = 4000,
             maxSliceCount = 256,
-            maxVoiceCount = 200,
+            maxVoiceCount = 256,
           };
           Int32 allocationSize = BarelyEngineConfig_GetRequiredSize(ref engineConfig);
           _allocation = Marshal.AllocHGlobal(allocationSize);

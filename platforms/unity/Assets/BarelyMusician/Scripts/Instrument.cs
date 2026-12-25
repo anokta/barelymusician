@@ -127,7 +127,7 @@ namespace Barely {
 
     /// Envelope attack in seconds.
     [Range(0.0f, 8.0f)]
-    public float Attack = 0.05f;
+    public float Attack = 0.0f;
 
     /// Envelope decay in seconds.
     [Range(0.0f, 8.0f)]
@@ -226,7 +226,7 @@ namespace Barely {
     [Header("Send Effects")]
 
     /// Delay send.
-    [Range(0.0f, 1.0f)]
+    [Range(0.0f, 2.0f)]
     public float DelaySend = 0.0f;
 
     /// Reverb send.
@@ -243,8 +243,8 @@ namespace Barely {
     public bool Retrigger = false;
 
     /// Number of voices.
-    [Range(1, 16)]
-    public int VoiceCount = 8;
+    [Range(1, 32)]
+    public int VoiceCount = 16;
 
     /// Note off callback.
     /// @param pitch Note pitch.

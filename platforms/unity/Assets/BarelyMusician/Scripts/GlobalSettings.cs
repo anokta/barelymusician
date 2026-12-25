@@ -16,10 +16,10 @@ namespace Barely {
     public float CompMix = 1.0f;
 
     [Range(0.0f, 8.0f)]
-    public float CompAttack = 0.0f;
+    public float CompAttack = 0.01f;
 
     [Range(0.0f, 8.0f)]
-    public float CompRelease = 0.0f;
+    public float CompRelease = 0.2f;
 
     [Range(0.0f, 1.0f)]
     public float CompThreshold = 1.0f;
@@ -33,10 +33,10 @@ namespace Barely {
     public float DelayMix = 1.0f;
 
     [Range(0.0f, 4.0f)]
-    public float DelayTime = 0.0f;
+    public float DelayTime = 0.5f;
 
     [Range(0.0f, 1.0f)]
-    public float DelayFeedback = 0.0f;
+    public float DelayFeedback = 0.2f;
 
     [Range(0.0f, 1.0f)]
     public float DelayLpfCutoff = 1.0f;
@@ -56,10 +56,10 @@ namespace Barely {
     public float ReverbMix = 1.0f;
 
     [Range(0.0f, 1.0f)]
-    public float ReverbDamping = 0.0f;
+    public float ReverbDamping = 0.25f;
 
     [Range(0.0f, 1.0f)]
-    public float ReverbRoomSize = 0.0f;
+    public float ReverbRoomSize = 0.5f;
 
     [Range(0.0f, 1.0f)]
     public float ReverbStereoWidth = 1.0f;
@@ -72,10 +72,10 @@ namespace Barely {
     public float SidechainMix = 1.0f;
 
     [Range(0.0f, 8.0f)]
-    public float SidechainAttack = 0.0f;
+    public float SidechainAttack = 0.01f;
 
     [Range(0.0f, 8.0f)]
-    public float SidechainRelease = 0.0f;
+    public float SidechainRelease = 0.2f;
 
     [Range(0.0f, 1.0f)]
     public float SidechainThreshold = 1.0f;

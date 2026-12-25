@@ -54,13 +54,20 @@ struct VoiceParams {
   float osc_noise_mix = 0.0f;
 
   float osc_shape = 0.0f;
-  float osc_skew = 0.0f;
+  float osc_skew_point = 0.5f;              // of the phase that maps to the half cycle
+  float osc_skew_slopes[2] = {1.0f, 1.0f};  // of the phase before and after the skew point
 
-  float stereo_pan = 0.0f;
+  float stereo_gains[kStereoChannelCount] = {0.5f, 0.5f};
 
   // Per-sample increments.
   float osc_increment = 0.0f;
   float slice_increment = 0.0f;
+
+  void SetOscSkewPoint(float point) noexcept {
+    osc_skew_point = point;
+    osc_skew_slopes[0] = 0.5f / point;
+    osc_skew_slopes[1] = 0.5f / (1.0f - point);
+  }
 };
 
 struct InstrumentParams {

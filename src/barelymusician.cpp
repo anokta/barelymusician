@@ -1,6 +1,7 @@
 #include <barelymusician.h>
 
 #include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
@@ -99,7 +100,7 @@ void BarelyEngine_Process(BarelyEngine* engine, float* output_samples, int32_t o
 }
 
 void BarelyEngine_SetControl(BarelyEngine* engine, BarelyEngineControlType type, float value) {
-  if (engine != nullptr && type < BarelyEngineControlType_kCount) {
+  if (engine != nullptr && type < BarelyEngineControlType_kCount && !std::isnan(value)) {
     engine->controller.SetControl(type, value);
   }
 }
@@ -133,7 +134,7 @@ void BarelyInstrument_Destroy(BarelyEngine* engine, uint32_t instrument_id) {
 void BarelyInstrument_SetControl(BarelyEngine* engine, uint32_t instrument_id,
                                  BarelyInstrumentControlType type, float value) {
   if (engine != nullptr && engine->state.instrument_pool.IsValid(instrument_id) &&
-      type < BarelyInstrumentControlType_kCount) {
+      type < BarelyInstrumentControlType_kCount && !std::isnan(value)) {
     engine->controller.instrument_controller().SetControl(
         engine->state.instrument_pool.GetIndex(instrument_id), type, value);
   }
@@ -142,7 +143,7 @@ void BarelyInstrument_SetControl(BarelyEngine* engine, uint32_t instrument_id,
 void BarelyInstrument_SetNoteControl(BarelyEngine* engine, uint32_t instrument_id, float pitch,
                                      BarelyNoteControlType type, float value) {
   if (engine != nullptr && engine->state.instrument_pool.IsValid(instrument_id) &&
-      type < BarelyNoteControlType_kCount) {
+      type < BarelyNoteControlType_kCount && !std::isnan(value)) {
     engine->controller.instrument_controller().SetNoteControl(
         engine->state.instrument_pool.GetIndex(instrument_id), pitch, type, value);
   }
@@ -156,7 +157,8 @@ void BarelyInstrument_SetNoteOff(BarelyEngine* engine, uint32_t instrument_id, f
 }
 
 void BarelyInstrument_SetNoteOn(BarelyEngine* engine, uint32_t instrument_id, float pitch) {
-  if (engine != nullptr && engine->state.instrument_pool.IsValid(instrument_id)) {
+  if (engine != nullptr && engine->state.instrument_pool.IsValid(instrument_id) &&
+      std::isfinite(pitch)) {
     engine->controller.instrument_controller().SetNoteOn(
         engine->state.instrument_pool.GetIndex(instrument_id), pitch);
   }

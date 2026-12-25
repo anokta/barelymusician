@@ -6,8 +6,6 @@
 
 namespace barely {
 
-inline constexpr float kOscSkewRange = 0.25f;
-
 struct SamplePosition {
   int32_t index = 0;
   float fraction = 0.0f;

@@ -16,7 +16,8 @@ class Envelope {
   class Adr {
    public:
     void SetAttack(float sample_rate, float attack) noexcept {
-      attack_coeff_ = GetCoefficient(sample_rate, attack);
+      static constexpr float kAttackEpsilon = (kAttackOvershoot - 1.0f) / kAttackOvershoot;
+      attack_coeff_ = GetCoefficient(sample_rate, attack, kAttackEpsilon);
     }
 
     void SetDecay(float sample_rate, float decay) noexcept {
@@ -42,7 +43,7 @@ class Envelope {
     switch (state_) {
       case State::kAttack:
         target = (adr.decay_coeff_ > 0.0f) ? 1.0f : sustain;
-        if (adr.attack_coeff_ == 0.0f || (current_ + kEnvelopeEpsilon) >= target) {
+        if (adr.attack_coeff_ == 0.0f || current_ >= target) {
           current_ = target;
           target = sustain;
           if (adr.decay_coeff_ > 0.0f) {
@@ -53,6 +54,7 @@ class Envelope {
             coeff = 0.0f;
           }
         } else {
+          target *= kAttackOvershoot;
           coeff = adr.attack_coeff_;
         }
         break;
@@ -113,6 +115,9 @@ class Envelope {
 
  private:
   enum class State : uint8_t { kAttack = 0, kDecay, kSustain, kRelease, kIdle };
+
+  // Attack target scale to reach the peak in time, since it never ends at its exact target.
+  static constexpr float kAttackOvershoot = 1.3f;
   float current_ = 0.0f;
   State state_ = State::kIdle;
 };

@@ -93,7 +93,7 @@ class EngineProcessor {
         engine_.target_params.comp_params.threshold_db = AmplitudeToDecibels(value * value);
         break;
       case BarelyEngineControlType_kCompRatio:
-        engine_.target_params.comp_params.SetRatio(value);
+        engine_.target_params.comp_params.slope = value;
         break;
       case BarelyEngineControlType_kDelayMix:
         engine_.target_params.delay_params.mix = value;
@@ -106,12 +106,12 @@ class EngineProcessor {
         engine_.target_params.delay_params.feedback = value * kMaxDelayFeedback;
         break;
       case BarelyEngineControlType_kDelayLpfCutoff:
-        engine_.target_params.delay_params.lpf_coeff =
-            GetFilterCoeff(engine_.sample_rate, GetFrequency(value, 0.5f * engine_.sample_rate));
+        engine_.target_params.delay_params.lpf_coeff = GetFilterCoeff(
+            engine_.sample_rate, std::min(GetFrequency(value), 0.5f * engine_.sample_rate));
         break;
       case BarelyEngineControlType_kDelayHpfCutoff:
-        engine_.target_params.delay_params.hpf_coeff =
-            GetFilterCoeff(engine_.sample_rate, GetFrequency(value, 0.5f * engine_.sample_rate));
+        engine_.target_params.delay_params.hpf_coeff = GetFilterCoeff(
+            engine_.sample_rate, std::min(GetFrequency(value), 0.5f * engine_.sample_rate));
         break;
       case BarelyEngineControlType_kDelayPingPong:
         engine_.target_params.delay_params.ping_pong = value;
@@ -147,7 +147,7 @@ class EngineProcessor {
         engine_.target_params.sidechain_params.threshold_db = AmplitudeToDecibels(value * value);
         break;
       case BarelyEngineControlType_kSidechainRatio:
-        engine_.target_params.sidechain_params.SetRatio(value);
+        engine_.target_params.sidechain_params.slope = value;
         break;
       default:
         assert(!"Invalid engine control type");

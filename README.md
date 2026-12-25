@@ -34,9 +34,9 @@ Example usage
 // Create the engine.
 barely::Engine engine(/*sample_rate=*/48000);
 
-// Create an oscillator instrument.
+// Create an instrument and set its gain.
 auto instrument = engine.CreateInstrument();
-instrument.SetControl(barely::InstrumentControlType::kOscMix, /*value=*/1.0f);
+instrument.SetControl(barely::InstrumentControlType::kGain, /*value=*/0.5f);
 
 // Set an instrument note on.
 // Notes are expressed as octaves relative to middle C. Fractional values adjust the frequency

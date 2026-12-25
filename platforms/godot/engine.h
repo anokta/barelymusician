@@ -26,43 +26,50 @@ namespace barely::godot {
 
 #define BARELY_STR(x) #x
 
-#define BARELY_GODOT_ENGINE_CONTROLS(X)                   \
-  X(Gain, gain, float, 1.0f)                              \
-  X(CompMix, comp_mix, float, 1.0f)                       \
-  X(CompAttack, comp_attack, float, 0.0f)                 \
-  X(CompRelease, comp_release, float, 0.0f)               \
-  X(CompThreshold, comp_threshold, float, 1.0f)           \
-  X(CompRatio, comp_ratio, float, 0.0f)                   \
-  X(DelayMix, delay_mix, float, 1.0f)                     \
-  X(DelayTime, delay_time, float, 0.0f)                   \
-  X(DelayFeedback, delay_feedback, float, 0.0f)           \
-  X(DelayLpfCutoff, delay_lpf_cutoff, float, 1.0f)        \
-  X(DelayHpfCutoff, delay_hpf_cutoff, float, 0.0f)        \
-  X(DelayPingPong, delay_ping_pong, float, 0.0f)          \
-  X(DelayReverbSend, delay_reverb_send, float, 0.0f)      \
-  X(ReverbMix, reverb_mix, float, 1.0f)                   \
-  X(ReverbDamping, reverb_damping, float, 0.0f)           \
-  X(ReverbRoomSize, reverb_room_size, float, 0.0f)        \
-  X(ReverbStereoWidth, reverb_stereo_width, float, 1.0f)  \
-  X(ReverbFreeze, reverb_freeze, bool, 0)                 \
-  X(SidechainMix, sidechain_mix, float, 1.0f)             \
-  X(SidechainAttack, sidechain_attack, float, 0.0f)       \
-  X(SidechainRelease, sidechain_release, float, 0.0f)     \
-  X(SidechainThreshold, sidechain_threshold, float, 1.0f) \
-  X(SidechainRatio, sidechain_ratio, float, 0.0f)
+#define BARELY_GODOT_ENGINE_CONTROLS(X)             \
+  X(Gain, gain, float)                              \
+  X(CompMix, comp_mix, float)                       \
+  X(CompAttack, comp_attack, float)                 \
+  X(CompRelease, comp_release, float)               \
+  X(CompThreshold, comp_threshold, float)           \
+  X(CompRatio, comp_ratio, float)                   \
+  X(DelayMix, delay_mix, float)                     \
+  X(DelayTime, delay_time, float)                   \
+  X(DelayFeedback, delay_feedback, float)           \
+  X(DelayLpfCutoff, delay_lpf_cutoff, float)        \
+  X(DelayHpfCutoff, delay_hpf_cutoff, float)        \
+  X(DelayPingPong, delay_ping_pong, float)          \
+  X(DelayReverbSend, delay_reverb_send, float)      \
+  X(ReverbMix, reverb_mix, float)                   \
+  X(ReverbDamping, reverb_damping, float)           \
+  X(ReverbRoomSize, reverb_room_size, float)        \
+  X(ReverbStereoWidth, reverb_stereo_width, float)  \
+  X(ReverbFreeze, reverb_freeze, bool)              \
+  X(SidechainMix, sidechain_mix, float)             \
+  X(SidechainAttack, sidechain_attack, float)       \
+  X(SidechainRelease, sidechain_release, float)     \
+  X(SidechainThreshold, sidechain_threshold, float) \
+  X(SidechainRatio, sidechain_ratio, float)
 
-#define BARELY_DEFINE_GODOT_ENGINE_CONTROL(Name, name, type, default) \
- private:                                                             \
-  type name##_ = default;                                             \
-                                                                      \
- public:                                                              \
-  void set_##name(type name) {                                        \
-    if (name##_ == name) return;                                      \
-    name##_ = name;                                                   \
-    BarelyEngine_SetControl(engine_, BarelyEngineControlType_k##Name, \
-                            static_cast<float>(name##_));             \
-  }                                                                   \
+#define BARELY_DEFINE_GODOT_ENGINE_CONTROL(Name, name, type)                                 \
+ private:                                                                                    \
+  type name##_ = static_cast<type>(kEngineControlDefaults[BarelyEngineControlType_k##Name]); \
+                                                                                             \
+ public:                                                                                     \
+  void set_##name(type name) {                                                               \
+    if (name##_ == name) return;                                                             \
+    name##_ = name;                                                                          \
+    BarelyEngine_SetControl(engine_, BarelyEngineControlType_k##Name,                        \
+                            static_cast<float>(name##_));                                    \
+  }                                                                                          \
   type get_##name() const { return name##_; }
+
+#define BARELY_GODOT_CONTROL_DEFAULT(EnumType, Name, Default, ...) static_cast<float>(Default),
+inline constexpr std::array kEngineControlDefaults = {
+    BARELY_ENGINE_CONTROL_TYPES(EngineControlType, BARELY_GODOT_CONTROL_DEFAULT)};
+inline constexpr std::array kInstrumentControlDefaults = {
+    BARELY_INSTRUMENT_CONTROL_TYPES(InstrumentControlType, BARELY_GODOT_CONTROL_DEFAULT)};
+#undef BARELY_GODOT_CONTROL_DEFAULT
 
 #define BARELY_GODOT_CONTROL_RANGE(EnumType, Name, Default, Min, Max, Label) \
   std::pair{static_cast<float>(Min), static_cast<float>(Max)},

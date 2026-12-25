@@ -53,6 +53,8 @@ void BM_BarelyEngine_ProcessInstrumentUpdates(State& state) {
   Engine engine(kSampleRate);
 
   Instrument instrument = engine.CreateInstrument();
+  instrument.SetControl(InstrumentControlType::kRelease, 0.0f);
+  instrument.SetControl(InstrumentControlType::kOscMix, 0.0f);
   instrument.SetControl(InstrumentControlType::kOscMode, OscMode::kCrossfade);
   instrument.SetControl(InstrumentControlType::kOscShape, 0.0f);
 
@@ -150,6 +152,7 @@ void BM_BarelyInstrument_PlaySingleNoteWithLoopingSample(State& state) {
   Engine engine(kSampleRate);
 
   Instrument instrument = engine.CreateInstrument();
+  instrument.SetControl(InstrumentControlType::kOscMix, 0.0f);
   instrument.SetControl(InstrumentControlType::kSliceMode, SliceMode::kLoop);
   instrument.SetSampleData(kSlices);
   instrument.SetControl(InstrumentControlType::kFilterCutoff, 0.5f);

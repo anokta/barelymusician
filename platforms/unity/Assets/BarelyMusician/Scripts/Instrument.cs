@@ -209,6 +209,26 @@ namespace Barely {
     [Range(-1.0f, 1.0f)]
     public float FilterTone = 0.0f;
 
+    /// Filter envelope sweep.
+    [Range(-1.0f, 1.0f)]
+    public float FilterSweep = 0.0f;
+
+    /// Filter envelope attack in seconds.
+    [Range(0.0f, 8.0f)]
+    public float FilterAttack = 0.0f;
+
+    /// Filter envelope decay in seconds.
+    [Range(0.0f, 8.0f)]
+    public float FilterDecay = 0.0f;
+
+    /// Filter envelope sustain.
+    [Range(0.0f, 1.0f)]
+    public float FilterSustain = 1.0f;
+
+    /// Filter envelope release in seconds.
+    [Range(0.0f, 8.0f)]
+    public float FilterRelease = 0.2f;
+
     [Header("Chorus")]
 
     /// Chorus mix.
@@ -362,6 +382,11 @@ namespace Barely {
       SetControl(Engine.Internal.InstrumentControlType.FILTER_CUTOFF, FilterCutoff);
       SetControl(Engine.Internal.InstrumentControlType.FILTER_RESONANCE, FilterResonance);
       SetControl(Engine.Internal.InstrumentControlType.FILTER_TONE, FilterTone);
+      SetControl(Engine.Internal.InstrumentControlType.FILTER_SWEEP, FilterSweep);
+      SetControl(Engine.Internal.InstrumentControlType.FILTER_ATTACK, FilterAttack);
+      SetControl(Engine.Internal.InstrumentControlType.FILTER_DECAY, FilterDecay);
+      SetControl(Engine.Internal.InstrumentControlType.FILTER_SUSTAIN, FilterSustain);
+      SetControl(Engine.Internal.InstrumentControlType.FILTER_RELEASE, FilterRelease);
       SetControl(Engine.Internal.InstrumentControlType.CHORUS_MIX, ChorusMix);
       SetControl(Engine.Internal.InstrumentControlType.CHORUS_DEPTH, ChorusDepth);
       SetControl(Engine.Internal.InstrumentControlType.CHORUS_RATE, ChorusRate);

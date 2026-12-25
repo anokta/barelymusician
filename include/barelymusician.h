@@ -261,6 +261,11 @@ BARELY_ENUM(EngineControlType, BARELY_ENGINE_CONTROL_TYPES)
   X(InstrumentControlType, FilterCutoff, 1.0f, 0.0f, 1.0f, "Filter Cutoff")            \
   X(InstrumentControlType, FilterResonance, 0.5f, 0.0f, 1.0f, "Filter Resonance")      \
   X(InstrumentControlType, FilterTone, 0.0f, -1.0f, 1.0f, "Filter Tone")               \
+  X(InstrumentControlType, FilterSweep, 0.0f, -1.0f, 1.0f, "Filter Sweep")             \
+  X(InstrumentControlType, FilterAttack, 0.0f, 0.0f, 8.0f, "Filter Attack")            \
+  X(InstrumentControlType, FilterDecay, 0.0f, 0.0f, 8.0f, "Filter Decay")              \
+  X(InstrumentControlType, FilterSustain, 1.0f, 0.0f, 1.0f, "Filter Sustain")          \
+  X(InstrumentControlType, FilterRelease, 0.2f, 0.0f, 8.0f, "Filter Release")          \
   X(InstrumentControlType, ChorusMix, 0.0f, 0.0f, 1.0f, "Chorus Mix")                  \
   X(InstrumentControlType, ChorusDepth, 0.5f, 0.0f, 1.0f, "Chorus Depth")              \
   X(InstrumentControlType, ChorusRate, 0.5f, 0.0f, 1.0f, "Chorus Rate")                \

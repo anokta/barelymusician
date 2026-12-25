@@ -180,7 +180,7 @@ The control properties use normalized values unless their names or Inspector ran
 - Oscillator: `OscMix`, `OscMode`, `OscNoiseMix`, `OscPitchShift`, `OscShape`, `OscSkew`.
 - Bit Crusher: `CrushDepth`, `CrushRate`.
 - Distortion: `DistortionMix`, `DistortionDrive`.
-- Filter: `FilterCutoff`, `FilterResonance`, `FilterTone`.
+- Filter: `FilterCutoff`, `FilterResonance`, `FilterTone`, `FilterSweep`, `FilterAttack`, `FilterDecay`, `FilterSustain`, `FilterRelease`.
 - Chorus: `ChorusMix`, `ChorusDepth`, `ChorusRate`.
 - Send Effects: `DelaySend`, `ReverbSend`, `SidechainSend`.
 - Polyphony: `Retrigger`, `VoiceCount`.

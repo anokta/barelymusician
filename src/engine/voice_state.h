@@ -18,10 +18,15 @@ namespace barely {
 struct VoiceState {
   BitCrusher bit_crusher = {};
   Envelope envelope = {};
+  Envelope filter_envelope = {};
   ToneFilter filter = {};
 
   VoiceParams params = {};
   SamplePosition slice_position = {};
+
+  ToneFilterParams filter_params = {};  // modulated by the filter envelope
+  float filter_g_increment = 0.0f;
+  float filter_tilt_coeff_increment = 0.0f;
 
   struct {
     float gain = 1.0f;
@@ -58,6 +63,8 @@ struct VoiceState {
       return;
     }
     params.filter_params.Approach(new_params.filter_params, coeff);
+    ApproachValue(params.filter_sweep, new_params.filter_sweep, coeff);
+    ApproachValue(params.filter_sustain, new_params.filter_sustain, coeff);
     ApproachValue(params.gain, note_params.gain * new_params.gain, coeff);
     ApproachValue(params.sustain, new_params.sustain, coeff);
     ApproachValue(params.bit_crusher_increment, new_params.bit_crusher_increment, coeff);
@@ -80,6 +87,15 @@ struct VoiceState {
                   coeff);
   }
 
+  [[nodiscard]] const ToneFilterParams& NextFilterParams() noexcept {
+    filter_params.g += filter_g_increment;
+    filter_params.k = params.filter_params.k;
+    filter_params.UpdateA();
+    filter_params.tilt_amount = params.filter_params.tilt_amount;
+    filter_params.tilt_coeff += filter_tilt_coeff_increment;
+    return filter_params;
+  }
+
   void Start(const InstrumentParams& instrument_params, const SliceState* slice,
              float note_pitch) noexcept {
     params = instrument_params.voice_params;
@@ -95,6 +111,8 @@ struct VoiceState {
     slice_position = {};
     is_note_off_pending = false;
     envelope.Start();
+    filter_envelope.Reset();
+    filter_envelope.Start();
     remaining_smoothing_frame_count = 0;
   }
 

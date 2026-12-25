@@ -1,7 +1,6 @@
 import {INSTRUMENT_CONTROLS, InstrumentControlType} from '../src/control.js';
 
-const {ATTACK, DECAY, SUSTAIN, RELEASE} = InstrumentControlType;
-const MAX_SECONDS = INSTRUMENT_CONTROLS[ATTACK].maxValue;
+const MAX_SECONDS = INSTRUMENT_CONTROLS[InstrumentControlType.ATTACK].maxValue;
 
 // Layout in percentages of the curve size.
 const LEFT = 3;
@@ -9,9 +8,9 @@ const TOP = 10;
 const BOTTOM = 94;
 const HOLD_WIDTH = 12;
 const SEGMENTS = {
-  [ATTACK]: {minWidth: 0, width: 25},
-  [DECAY]: {minWidth: 7, width: 20},
-  [RELEASE]: {minWidth: 4, width: 26},
+  attack: {minWidth: 0, width: 25},
+  decay: {minWidth: 7, width: 20},
+  release: {minWidth: 4, width: 26},
 };
 const SEGMENT_POINT_COUNT = 24;
 
@@ -26,13 +25,17 @@ export class EnvelopeUi {
   /**
    * @param {!Element} container
    * @param {!ControlsUi} controls
+   * @param {!Array<number>} typeIndices Attack, decay, sustain and release controls.
    */
-  constructor(container, controls) {
+  constructor(container, controls, [attack, decay, sustain, release]) {
     /** @private @const {!Element} */
     this._container = container;
 
     /** @private @const {!ControlsUi} */
     this._controls = controls;
+
+    /** @private @const {!Object<string, number>} */
+    this._typeIndices = {attack, decay, sustain, release};
 
     this._container.className = 'envelope-curve';
     this._container.innerHTML = `
@@ -42,15 +45,15 @@ export class EnvelopeUi {
       <div class="envelope-point release" title="Release"></div>
     `;
 
-    this._initPoint('.attack', x => this._setSeconds(ATTACK, x - LEFT));
+    this._initPoint('.attack', x => this._setSeconds('attack', x - LEFT));
     this._initPoint('.decay', (x, y) => {
-      this._setSeconds(DECAY, x - LEFT - this._getWidth(ATTACK));
-      const sustain = Math.min(Math.max((BOTTOM - y) / (BOTTOM - TOP), 0), 1);
-      this._controls.set(SUSTAIN, Number(sustain.toFixed(2)));
+      this._setSeconds('decay', x - LEFT - this._getWidth('attack'));
+      const level = Math.min(Math.max((BOTTOM - y) / (BOTTOM - TOP), 0), 1);
+      this._controls.set(sustain, Number(level.toFixed(2)));
     });
     this._initPoint('.release', x => {
       this._setSeconds(
-          RELEASE, x - LEFT - this._getWidth(ATTACK) - this._getWidth(DECAY) - HOLD_WIDTH);
+          'release', x - LEFT - this._getWidth('attack') - this._getWidth('decay') - HOLD_WIDTH);
     });
 
     this.update();
@@ -58,14 +61,14 @@ export class EnvelopeUi {
 
   /** Updates the curve from the control values. */
   update() {
-    const sustain = this._controls.get(SUSTAIN);
+    const sustain = this._controls.get(this._typeIndices.sustain);
     // The attack goes straight to the sustain level without a decay.
-    const peak = (this._controls.get(DECAY) > 0) ? 1 : sustain;
+    const peak = (this._controls.get(this._typeIndices.decay) > 0) ? 1 : sustain;
 
-    const attackX = LEFT + this._getWidth(ATTACK);
-    const decayX = attackX + this._getWidth(DECAY);
+    const attackX = LEFT + this._getWidth('attack');
+    const decayX = attackX + this._getWidth('decay');
     const holdX = decayX + HOLD_WIDTH;
-    const releaseX = holdX + this._getWidth(RELEASE);
+    const releaseX = holdX + this._getWidth('release');
 
     const points = [];
     const addSegment = (beginX, endX, begin, end, getShape) => {
@@ -114,24 +117,24 @@ export class EnvelopeUi {
   }
 
   /**
-   * @param {number} typeIndex
+   * @param {string} name
    * @return {number} Segment width, which gives more space to the shorter times.
    * @private
    */
-  _getWidth(typeIndex) {
-    const {minWidth, width} = SEGMENTS[typeIndex];
-    return minWidth + width * Math.cbrt(this._controls.get(typeIndex) / MAX_SECONDS);
+  _getWidth(name) {
+    const {minWidth, width} = SEGMENTS[name];
+    return minWidth + width * Math.cbrt(this._controls.get(this._typeIndices[name]) / MAX_SECONDS);
   }
 
   /**
-   * @param {number} typeIndex
+   * @param {string} name
    * @param {number} segmentWidth
    * @private
    */
-  _setSeconds(typeIndex, segmentWidth) {
-    const {minWidth, width} = SEGMENTS[typeIndex];
+  _setSeconds(name, segmentWidth) {
+    const {minWidth, width} = SEGMENTS[name];
     const x = Math.min(Math.max((segmentWidth - minWidth) / width, 0), 1);
-    this._controls.set(typeIndex, Number((MAX_SECONDS * x ** 3).toFixed(2)));
+    this._controls.set(this._typeIndices[name], Number((MAX_SECONDS * x ** 3).toFixed(2)));
   }
 
   /**

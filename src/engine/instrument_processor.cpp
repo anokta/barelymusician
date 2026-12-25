@@ -96,6 +96,21 @@ void InstrumentProcessor::SetControl(uint32_t instrument_index, BarelyInstrument
     case BarelyInstrumentControlType_kFilterTone:
       params.voice_params.filter_params.SetTone(value);
       break;
+    case BarelyInstrumentControlType_kFilterSweep:
+      params.voice_params.filter_sweep = value;
+      break;
+    case BarelyInstrumentControlType_kFilterAttack:
+      params.filter_adr.SetAttack(engine_.sample_rate, value);
+      break;
+    case BarelyInstrumentControlType_kFilterDecay:
+      params.filter_adr.SetDecay(engine_.sample_rate, value);
+      break;
+    case BarelyInstrumentControlType_kFilterSustain:
+      params.voice_params.filter_sustain = value;
+      break;
+    case BarelyInstrumentControlType_kFilterRelease:
+      params.filter_adr.SetRelease(engine_.sample_rate, value);
+      break;
     case BarelyInstrumentControlType_kChorusMix:
       if (params.current_chorus_params.mix == 0.0f && params.target_chorus_params.mix == 0.0f &&
           value > 0.0f) {  // clear the delay lines
@@ -258,6 +273,42 @@ uint32_t InstrumentProcessor::AcquireVoice(InstrumentParams& params, float pitch
 
   // No voices are available to acquire, steal the oldest active voice.
   return oldest_active_voice_index;
+}
+
+void InstrumentProcessor::UpdateFilterEnvelope(VoiceState& voice,
+                                               const InstrumentParams& instrument_params,
+                                               int32_t frame_count) const noexcept {
+  const bool is_start_frame = voice.filter_envelope.IsStartFrame();
+  if (!voice.envelope.IsOn()) {
+    voice.filter_envelope.Stop(instrument_params.filter_adr, voice.params.filter_sustain);
+  }
+
+  const auto get_next_cutoff = [&](int32_t next_frame_count) noexcept {
+    const float level = voice.filter_envelope.Next(instrument_params.filter_adr,
+                                                   voice.params.filter_sustain, next_frame_count);
+    return std::clamp(voice.params.filter_params.cutoff + voice.params.filter_sweep * level, 0.0f,
+                      1.0f);
+  };
+
+  if (voice.params.filter_sweep == 0.0f) {
+    (void)get_next_cutoff(frame_count);
+    voice.filter_params = voice.params.filter_params;
+    voice.filter_g_increment = 0.0f;
+    voice.filter_tilt_coeff_increment = 0.0f;
+    return;
+  }
+
+  if (is_start_frame) {
+    voice.filter_params.SetCutoff(engine_.sample_rate, get_next_cutoff(1));
+  }
+
+  // Ramp to the new cutoff by the end of the block.
+  ToneFilterParams target_params = voice.params.filter_params;
+  target_params.SetCutoff(engine_.sample_rate, get_next_cutoff(frame_count));
+  const float frame_scale = 1.0f / static_cast<float>(frame_count);
+  voice.filter_g_increment = frame_scale * (target_params.g - voice.filter_params.g);
+  voice.filter_tilt_coeff_increment =
+      frame_scale * (target_params.tilt_coeff - voice.filter_params.tilt_coeff);
 }
 
 }  // namespace barely

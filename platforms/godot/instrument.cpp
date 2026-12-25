@@ -125,6 +125,14 @@ void ReadSamples(const uint8_t* bytes, int byte_count, int channel_count, float 
   BARELY_ADD_GODOT_INSTRUMENT_CONTROL_PROPERTY(FLOAT, FilterCutoff, filter_cutoff, ",0.01");       \
   BARELY_ADD_GODOT_INSTRUMENT_CONTROL_PROPERTY(FLOAT, FilterResonance, filter_resonance, ",0.01"); \
   BARELY_ADD_GODOT_INSTRUMENT_CONTROL_PROPERTY(FLOAT, FilterTone, filter_tone, ",0.01");           \
+  BARELY_ADD_GODOT_INSTRUMENT_CONTROL_PROPERTY(FLOAT, FilterSweep, filter_sweep, ",0.01");         \
+  BARELY_ADD_GODOT_INSTRUMENT_CONTROL_PROPERTY(FLOAT, FilterAttack, filter_attack,                 \
+                                               ",0.01,suffix:s");                                  \
+  BARELY_ADD_GODOT_INSTRUMENT_CONTROL_PROPERTY(FLOAT, FilterDecay, filter_decay,                   \
+                                               ",0.01,suffix:s");                                  \
+  BARELY_ADD_GODOT_INSTRUMENT_CONTROL_PROPERTY(FLOAT, FilterSustain, filter_sustain, ",0.01");     \
+  BARELY_ADD_GODOT_INSTRUMENT_CONTROL_PROPERTY(FLOAT, FilterRelease, filter_release,               \
+                                               ",0.01,suffix:s");                                  \
   ADD_GROUP("Chorus", "");                                                                         \
   BARELY_ADD_GODOT_INSTRUMENT_CONTROL_PROPERTY(FLOAT, ChorusMix, chorus_mix, ",0.01");             \
   BARELY_ADD_GODOT_INSTRUMENT_CONTROL_PROPERTY(FLOAT, ChorusDepth, chorus_depth, ",0.01");         \

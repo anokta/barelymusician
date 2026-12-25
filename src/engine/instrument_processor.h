@@ -220,6 +220,7 @@ class InstrumentProcessor {
   [[nodiscard]] int32_t ProcessVoice(VoiceState& voice, InstrumentParams& instrument_params,
                                      int32_t frame_count) noexcept {
     const SliceState* slice = engine_.GetSlice(voice.instrument_index, voice.slice_index);
+    UpdateFilterEnvelope(voice, instrument_params, frame_count);
     for (int32_t frame = 0; frame < frame_count; ++frame) {
       ProcessVoiceFrame(voice, instrument_params, slice,
                         &instrument_params.output_samples[kStereoChannelCount * frame]);
@@ -310,7 +311,9 @@ class InstrumentProcessor {
     output = voice.bit_crusher.Next(output, voice.params.bit_crusher_range,
                                     voice.params.bit_crusher_increment);
     output = Distortion(output, voice.params.distortion_mix, voice.params.distortion_drive);
-    output = voice.filter.Next(output, voice.params.filter_params);
+    output =
+        voice.filter.Next(output, (voice.params.filter_sweep != 0.0f) ? voice.NextFilterParams()
+                                                                      : voice.params.filter_params);
 
     output *= voice.params.gain;
 
@@ -319,6 +322,9 @@ class InstrumentProcessor {
 
     voice.Approach(instrument_params.voice_params, engine_.smoothing_coeff);
   }
+
+  void UpdateFilterEnvelope(VoiceState& voice, const InstrumentParams& instrument_params,
+                            int32_t frame_count) const noexcept;
 
   EngineState& engine_;
 };

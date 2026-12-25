@@ -41,6 +41,9 @@ struct SendParams {
 struct VoiceParams {
   ToneFilterParams filter_params;
 
+  float filter_sweep = 0.0f;
+  float filter_sustain = 1.0f;
+
   float bit_crusher_range = kMaxBitCrusherRange;
   float bit_crusher_increment = 1.0f;
 
@@ -73,6 +76,7 @@ struct VoiceParams {
 struct InstrumentParams {
   VoiceParams voice_params = {};
   Envelope::Adr adr = {};
+  Envelope::Adr filter_adr = {};
 
   ChorusParams current_chorus_params = {};
   ChorusParams target_chorus_params = {};

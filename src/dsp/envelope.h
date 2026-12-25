@@ -65,6 +65,7 @@ class Envelope {
           state_ = State::kSustain;
           coeff = 0.0f;
         } else {
+          target = sustain;
           coeff = adr.decay_coeff_;
         }
         break;
@@ -85,6 +86,16 @@ class Envelope {
 
     const float output = current_;
     current_ = target + coeff * (current_ - target);
+    return output;
+  }
+
+  // Returns the last output sample after `frame_count` frames.
+  [[nodiscard]] float Next(const Adr& adr, float sustain, int32_t frame_count) noexcept {
+    float output = Next(adr, sustain);
+    for (int32_t i = 1; i < frame_count && state_ != State::kSustain && state_ != State::kIdle;
+         ++i) {
+      output = Next(adr, sustain);
+    }
     return output;
   }
 

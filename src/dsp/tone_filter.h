@@ -11,6 +11,7 @@
 namespace barely {
 
 struct ToneFilterParams {
+  float cutoff = 1.0f;  // normalized
   float g = 0.0f;
   float k = 1.0f;
   float a = 1.0f;  // 1 / (1 + g * (g + k))
@@ -18,6 +19,7 @@ struct ToneFilterParams {
   float tilt_coeff = 0.0f;
 
   void Approach(const ToneFilterParams& params, float coeff) noexcept {
+    ApproachValue(cutoff, params.cutoff, coeff);
     ApproachValue(g, params.g, coeff);
     ApproachValue(k, params.k, coeff);
     UpdateA();
@@ -25,7 +27,8 @@ struct ToneFilterParams {
     ApproachValue(tilt_coeff, params.tilt_coeff, coeff);
   }
 
-  void SetCutoff(float sample_rate, float cutoff) noexcept {
+  void SetCutoff(float sample_rate, float new_cutoff) noexcept {
+    cutoff = new_cutoff;
     const float max_freq = 0.49f * sample_rate;
     const float freq = std::min(GetFrequency(cutoff), max_freq);
     g = std::tan(std::numbers::pi_v<float> * freq / sample_rate);

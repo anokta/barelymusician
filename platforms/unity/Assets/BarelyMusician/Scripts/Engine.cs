@@ -296,6 +296,16 @@ namespace Barely {
         [InspectorName("Filter Resonance")] FILTER_RESONANCE,
         // Filter tone.
         [InspectorName("Filter Tone")] FILTER_TONE,
+        // Filter envelope sweep.
+        [InspectorName("Filter Sweep")] FILTER_SWEEP,
+        // Filter envelope attack in seconds.
+        [InspectorName("Filter Attack")] FILTER_ATTACK,
+        // Filter envelope decay in seconds.
+        [InspectorName("Filter Decay")] FILTER_DECAY,
+        // Filter envelope sustain.
+        [InspectorName("Filter Sustain")] FILTER_SUSTAIN,
+        // Filter envelope release in seconds.
+        [InspectorName("Filter Release")] FILTER_RELEASE,
         // Chorus mix.
         [InspectorName("Chorus Mix")] CHORUS_MIX,
         // Chorus depth.

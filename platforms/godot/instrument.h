@@ -39,6 +39,11 @@ namespace barely::godot {
   X(ClassName, FilterCutoff, filter_cutoff, float)       \
   X(ClassName, FilterResonance, filter_resonance, float) \
   X(ClassName, FilterTone, filter_tone, float)           \
+  X(ClassName, FilterSweep, filter_sweep, float)         \
+  X(ClassName, FilterAttack, filter_attack, float)       \
+  X(ClassName, FilterDecay, filter_decay, float)         \
+  X(ClassName, FilterSustain, filter_sustain, float)     \
+  X(ClassName, FilterRelease, filter_release, float)     \
   X(ClassName, ChorusMix, chorus_mix, float)             \
   X(ClassName, ChorusDepth, chorus_depth, float)         \
   X(ClassName, ChorusRate, chorus_rate, float)           \

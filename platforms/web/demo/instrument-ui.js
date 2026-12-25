@@ -10,17 +10,17 @@ const MAIN_CONTROLS = [
   InstrumentControlType.STEREO_PAN,
 ];
 
-const ENVELOPE_GROUP = {
-  name: 'envelope',
-  typeIndices: [
-    InstrumentControlType.ATTACK,
-    InstrumentControlType.DECAY,
-    InstrumentControlType.SUSTAIN,
-    InstrumentControlType.RELEASE,
-  ],
-};
-
 const CONTROL_GROUPS = [
+  {
+    name: 'envelope',
+    typeIndices: [],
+    envelopeTypeIndices: [
+      InstrumentControlType.ATTACK,
+      InstrumentControlType.DECAY,
+      InstrumentControlType.SUSTAIN,
+      InstrumentControlType.RELEASE,
+    ],
+  },
   {
     name: 'oscillator',
     namePrefix: 'Osc ',
@@ -59,6 +59,13 @@ const CONTROL_GROUPS = [
       InstrumentControlType.FILTER_CUTOFF,
       InstrumentControlType.FILTER_RESONANCE,
       InstrumentControlType.FILTER_TONE,
+      InstrumentControlType.FILTER_SWEEP,
+    ],
+    envelopeTypeIndices: [
+      InstrumentControlType.FILTER_ATTACK,
+      InstrumentControlType.FILTER_DECAY,
+      InstrumentControlType.FILTER_SUSTAIN,
+      InstrumentControlType.FILTER_RELEASE,
     ],
   },
   {
@@ -106,9 +113,14 @@ const RANDOM_RANGES = [
   {typeIndex: InstrumentControlType.CRUSH_RATE, min: 0, max: 0.4, exponent: 3},
   {typeIndex: InstrumentControlType.DISTORTION_MIX, min: 0, max: 0.6, exponent: 2},
   {typeIndex: InstrumentControlType.DISTORTION_DRIVE, min: 0.2, max: 0.8},
-  {typeIndex: InstrumentControlType.FILTER_CUTOFF, min: 0.5, max: 1},
+  {typeIndex: InstrumentControlType.FILTER_CUTOFF, min: 0.4, max: 0.8},
   {typeIndex: InstrumentControlType.FILTER_RESONANCE, min: 0.3, max: 0.7},
   {typeIndex: InstrumentControlType.FILTER_TONE, min: -0.5, max: 0.5},
+  {typeIndex: InstrumentControlType.FILTER_SWEEP, min: 0, max: 0.6},
+  {typeIndex: InstrumentControlType.FILTER_ATTACK, min: 0, max: 0.5, exponent: 3},
+  {typeIndex: InstrumentControlType.FILTER_DECAY, min: 0.05, max: 1.5, exponent: 2},
+  {typeIndex: InstrumentControlType.FILTER_SUSTAIN, min: 0, max: 1},
+  {typeIndex: InstrumentControlType.FILTER_RELEASE, min: 0.05, max: 2, exponent: 2},
   {typeIndex: InstrumentControlType.CHORUS_MIX, min: 0, max: 0.5},
   {typeIndex: InstrumentControlType.CHORUS_DEPTH, min: 0.2, max: 0.7},
   {typeIndex: InstrumentControlType.CHORUS_RATE, min: 0.3, max: 0.6},
@@ -124,6 +136,7 @@ const PERCENT_CONTROLS = [
   InstrumentControlType.DISTORTION_MIX,
   InstrumentControlType.DISTORTION_DRIVE,
   InstrumentControlType.FILTER_RESONANCE,
+  InstrumentControlType.FILTER_SWEEP,
   InstrumentControlType.CHORUS_MIX,
   InstrumentControlType.CHORUS_DEPTH,
   InstrumentControlType.DELAY_SEND,
@@ -170,11 +183,14 @@ export class InstrumentUi {
       </button>
     `;
 
+    /** @private @const {!Object<number, !EnvelopeUi>} */
+    this._envelopes = {};
+
     /** @private @const {!ControlsUi} */
     this._controls = new ControlsUi(
         `instrument${instrument.handle}`, INSTRUMENT_CONTROLS, (typeIndex, value) => {
           instrument.setControl(typeIndex, value);
-          if (ENVELOPE_GROUP.typeIndices.includes(typeIndex)) this._envelope.update();
+          this._envelopes[typeIndex]?.update();
         }, PERCENT_CONTROLS);
     const controlsContainer = this._container.querySelector('.controls');
     this._controls.addControls(controlsContainer, MAIN_CONTROLS);
@@ -186,16 +202,11 @@ export class InstrumentUi {
     randomizeButton.addEventListener('click', () => this._randomize());
     controlsContainer.appendChild(randomizeButton);
 
-    const envelopeGroup = this._controls.addGroup(controlsContainer, ENVELOPE_GROUP);
-    envelopeGroup.classList.add('envelope');
-    const curve = document.createElement('div');
-    envelopeGroup.querySelector('summary').after(curve);
-
-    /** @private @const {!EnvelopeUi} */
-    this._envelope = new EnvelopeUi(curve, this._controls);
-
     for (const group of CONTROL_GROUPS) {
-      this._controls.addGroup(controlsContainer, group);
+      const groupContainer = this._controls.addGroup(controlsContainer, group);
+      if (group.envelopeTypeIndices) {
+        this._addEnvelope(groupContainer, group.envelopeTypeIndices, group.namePrefix);
+      }
     }
     for (const typeIndex in controls) {
       this._controls.set(typeIndex, controls[typeIndex]);
@@ -258,6 +269,27 @@ export class InstrumentUi {
   /** @return {number} */
   get octave() {
     return this._octave;
+  }
+
+  /**
+   * Adds an envelope curve with its control inputs to a container.
+   * @param {!Element} container
+   * @param {!Array<number>} typeIndices
+   * @param {string=} namePrefix
+   * @private
+   */
+  _addEnvelope(container, typeIndices, namePrefix) {
+    const envelope = document.createElement('div');
+    envelope.className = 'envelope';
+    container.appendChild(envelope);
+    const curve = document.createElement('div');
+    envelope.appendChild(curve);
+    this._controls.addControls(envelope, typeIndices, namePrefix);
+
+    const envelopeUi = new EnvelopeUi(curve, this._controls, typeIndices);
+    for (const typeIndex of typeIndices) {
+      this._envelopes[typeIndex] = envelopeUi;
+    }
   }
 
   /** @private */

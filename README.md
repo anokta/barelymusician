@@ -5,22 +5,25 @@ barelymusician
 
 barelymusician is a real-time music engine for interactive systems.
 
-It provides a modern C/C++ API to generate and perform musical sounds from scratch with sample
-accurate timing.
+It provides a modern C/C++ API to generate and perform musical sounds from scratch with
+sample-accurate timing.
 
 This repository includes build targets for Windows, macOS, Linux, Android, iOS, WebAssembly, and
 Daisy, as well as a Godot GDExtension, a native Unity plugin, and a VST instrument plugin.
 
+**Just curious? Try out the web toy at
+[anokta.io/barelymusician](https://anokta.io/barelymusician/). 🐰🎹**
+
 To use in a C/C++ project, include [barelymusician.h](include/barelymusician.h).
 
 To use in Godot, download the latest version of
-[barelymusiciangodot.zip](https://github.com/anokta/barelymusician/releases/latest/download/barelymusiciangodot.zip).
+[barelymusiciangodot.zip](https://github.com/anokta/barelymusician/releases/latest/download/barelymusiciangodot.zip),
+or get it from the [Godot Asset Store](https://store.godotengine.org/asset/anokta/barelymusician/).
 
 To use in Unity, download the latest version of
-[barelymusician.unitypackage](https://github.com/anokta/barelymusician/releases/latest/download/barelymusician.unitypackage).
-
-Just curious? It also comes as a web toy at
-[anokta.io/barelymusician](https://anokta.io/barelymusician/).
+[barelymusician.unitypackage](https://github.com/anokta/barelymusician/releases/latest/download/barelymusician.unitypackage),
+or get it from the
+[Unity Asset Store](https://assetstore.unity.com/packages/tools/audio/barelymusician-music-engine-248213).
 
 For background about this project, see the original research paper
 [here](https://www.aes.org/e-lib/browse.cfm?elib=17598), and the legacy Unity implementation

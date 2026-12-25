@@ -25,14 +25,14 @@ namespace Barely {
       get { return _compAttack; }
       set { SetControl(Internal.EngineControlType.COMP_ATTACK, ref _compAttack, value); }
     }
-    private static float _compAttack = 0.0f;
+    private static float _compAttack = 0.01f;
 
     /// Compressor release.
     public static float CompRelease {
       get { return _compRelease; }
       set { SetControl(Internal.EngineControlType.COMP_RELEASE, ref _compRelease, value); }
     }
-    private static float _compRelease = 0.0f;
+    private static float _compRelease = 0.2f;
 
     /// Normalized compressor threshold in logarithmic scale.
     public static float CompThreshold {
@@ -60,14 +60,14 @@ namespace Barely {
       get { return _delayTime; }
       set { SetControl(Internal.EngineControlType.DELAY_TIME, ref _delayTime, value); }
     }
-    private static float _delayTime = 0.0f;
+    private static float _delayTime = 0.5f;
 
     /// Delay feedback.
     public static float DelayFeedback {
       get { return _delayFeedback; }
       set { SetControl(Internal.EngineControlType.DELAY_FEEDBACK, ref _delayFeedback, value); }
     }
-    private static float _delayFeedback = 0.0f;
+    private static float _delayFeedback = 0.2f;
 
     /// Delay low-pass filter cutoff.
     public static float DelayLpfCutoff {
@@ -109,14 +109,14 @@ namespace Barely {
       get { return _reverbDamping; }
       set { SetControl(Internal.EngineControlType.REVERB_DAMPING, ref _reverbDamping, value); }
     }
-    private static float _reverbDamping = 0.0f;
+    private static float _reverbDamping = 0.25f;
 
     /// Reverb room size.
     public static float ReverbRoomSize {
       get { return _reverbRoomSize; }
       set { SetControl(Internal.EngineControlType.REVERB_ROOM_SIZE, ref _reverbRoomSize, value); }
     }
-    private static float _reverbRoomSize = 0.0f;
+    private static float _reverbRoomSize = 0.5f;
 
     /// Reverb stereo width.
     public static float ReverbStereoWidth {
@@ -151,7 +151,7 @@ namespace Barely {
       get { return _sidechainAttack; }
       set { SetControl(Internal.EngineControlType.SIDECHAIN_ATTACK, ref _sidechainAttack, value); }
     }
-    private static float _sidechainAttack = 0.0f;
+    private static float _sidechainAttack = 0.01f;
 
     /// Sidechain release.
     public static float SidechainRelease {
@@ -160,7 +160,7 @@ namespace Barely {
         SetControl(Internal.EngineControlType.SIDECHAIN_RELEASE, ref _sidechainRelease, value);
       }
     }
-    private static float _sidechainRelease = 0.0f;
+    private static float _sidechainRelease = 0.2f;
 
     /// Sidechain threshold.
     public static float SidechainThreshold {

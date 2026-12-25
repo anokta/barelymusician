@@ -68,4 +68,3 @@ Assets/BarelyMusician/Plugins/**/*.bundle
 Assets/BarelyMusician/Plugins/**/*.dll
 Assets/BarelyMusician/Plugins/**/*.dylib
 Assets/BarelyMusician/Plugins/**/*.so
-Assets/BarelyMusician/Plugins/**/*.xcframework

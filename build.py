@@ -64,8 +64,8 @@ def parse_args():
     parser.add_argument(
         "--android_min_api",
         type=int,
-        default=35,
-        help="specify the minimum api level for the android targets (defaults to 35)",
+        default=24,
+        help="specify the minimum api level for the android targets (defaults to 24)",
     )
     parser.add_argument(
         "--ios",
@@ -300,6 +300,7 @@ def build(args, source_dir, build_dir):
                 '-DCMAKE_SYSTEM_NAME="iOS"',
                 f'-DCMAKE_OSX_SYSROOT="{ios_sdk}"',
                 f'-DCMAKE_OSX_ARCHITECTURES="{ios_archs}"',
+                '-DCMAKE_OSX_DEPLOYMENT_TARGET="15.0"',
             ]
             build_platform(args, config, source_dir, ios_build_dir, ios_cmake_options)
 
@@ -327,6 +328,7 @@ def build(args, source_dir, build_dir):
         mac_cmake_options = common_cmake_options + [
             '-G "Xcode"',
             f'-DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"',
+            '-DCMAKE_OSX_DEPLOYMENT_TARGET="11.0"',
         ]
         build_platform(args, config, source_dir, mac_build_dir, mac_cmake_options, True)
 

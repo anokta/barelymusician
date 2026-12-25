@@ -31,6 +31,7 @@ add_library(
 )
 set_target_properties(
   barelymusicianvst PROPERTIES
+  MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>"
   OUTPUT_NAME barelymusician
   SUFFIX .vst3
   RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin

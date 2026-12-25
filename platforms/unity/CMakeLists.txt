@@ -26,10 +26,16 @@ endif()
 function(package_barelymusicianunity)
   set(PLUGINS_DIR ${CMAKE_CURRENT_SOURCE_DIR}/Assets/BarelyMusician/Plugins)
   if(IOS)
-    package_barelymusician_ios_plugin(
-      barelymusicianunity
-      "${PLUGINS_DIR}/iOS/libbarelymusicianunity.xcframework"
-    )
+    # The release package cannot include an xcframework, so only build the device library.
+    if(NOT CMAKE_OSX_SYSROOT MATCHES "[Ss]imulator")
+      add_custom_command(
+        TARGET barelymusicianunity POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E make_directory ${PLUGINS_DIR}/iOS
+        COMMAND xcrun libtool -static -o ${PLUGINS_DIR}/iOS/libbarelymusicianunity.a
+        $<TARGET_FILE:barelymusicianunity>
+        $<TARGET_FILE:barelymusician>
+      )
+    endif()
   else()
     if(ANDROID)
       set(PLUGIN_DEST_PATH ${PLUGINS_DIR}/Android/libs/${ANDROID_ABI}/libbarelymusicianunity.so)

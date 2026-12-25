@@ -30,6 +30,10 @@ add_library(
   resources.h
   godot.cpp
 )
+set_target_properties(
+  barelymusiciangodot godot-cpp PROPERTIES
+  MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>"
+)
 target_link_libraries(
   barelymusiciangodot PUBLIC
   barelymusician_mt

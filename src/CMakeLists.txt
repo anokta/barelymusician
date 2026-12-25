@@ -5,7 +5,11 @@ include_directories(.)
 function(add_barelymusician_target target_name)
   add_library(${target_name} STATIC
     barelymusician.cpp
-    ${CMAKE_SOURCE_DIR}/include/barelymusician.h
+    ${PROJECT_SOURCE_DIR}/include/barelymusician.h
+  )
+  target_include_directories(
+    ${target_name} PUBLIC
+    ${PROJECT_SOURCE_DIR}/include
   )
   target_compile_definitions(
     ${target_name} PUBLIC

@@ -39,7 +39,7 @@ add_custom_target(barelymusician_examples)
 add_custom_target(
   barelymusician_examples_data
   COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_BINARY_DIR}/bin/examples/$<CONFIG>/data"
-  COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_SOURCE_DIR}/examples/data"
+  COMMAND ${CMAKE_COMMAND} -E copy_directory "${PROJECT_SOURCE_DIR}/examples/data"
   "${CMAKE_BINARY_DIR}/bin/examples/$<CONFIG>/data"
 )
 add_demo(arpeggiator_demo.cpp)

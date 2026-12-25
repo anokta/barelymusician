@@ -129,6 +129,7 @@ jobs:
           done
           mkdir -p artifacts
           cd temp/examples
+          chmod +x */*_demo*
           zip -r ${{ github.workspace }}/artifacts/examples.zip *
       - name: godot
         shell: bash

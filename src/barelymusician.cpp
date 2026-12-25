@@ -119,7 +119,7 @@ void BarelyEngine_SetSpeed(BarelyEngine* engine, double speed) {
 }
 
 void BarelyEngine_Update(BarelyEngine* engine, double timestamp) {
-  if (engine != nullptr) {
+  if (engine != nullptr && std::isfinite(timestamp)) {
     engine->controller.Update(timestamp);
   }
 }

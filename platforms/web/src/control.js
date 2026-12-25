@@ -99,14 +99,14 @@ export const ENGINE_CONTROLS = Object.freeze({
   [EngineControlType.COMP_ATTACK]: {
     name: 'Comp Attack',
     valueType: 'float',
-    defaultValue: 0.0,
+    defaultValue: 0.01,
     minValue: 0.0,
     maxValue: 8.0,
   },
   [EngineControlType.COMP_RELEASE]: {
     name: 'Comp Release',
     valueType: 'float',
-    defaultValue: 0.0,
+    defaultValue: 0.2,
     minValue: 0.0,
     maxValue: 8.0,
   },
@@ -134,14 +134,14 @@ export const ENGINE_CONTROLS = Object.freeze({
   [EngineControlType.DELAY_TIME]: {
     name: 'Delay Time',
     valueType: 'float',
-    defaultValue: 0.0,
+    defaultValue: 0.5,
     minValue: 0.0,
     maxValue: 4.0,
   },
   [EngineControlType.DELAY_FEEDBACK]: {
     name: 'Delay Feedback',
     valueType: 'float',
-    defaultValue: 0.0,
+    defaultValue: 0.2,
     minValue: 0.0,
     maxValue: 1.0,
   },
@@ -183,14 +183,14 @@ export const ENGINE_CONTROLS = Object.freeze({
   [EngineControlType.REVERB_DAMPING]: {
     name: 'Reverb Damping',
     valueType: 'float',
-    defaultValue: 0.0,
+    defaultValue: 0.25,
     minValue: 0.0,
     maxValue: 1.0,
   },
   [EngineControlType.REVERB_ROOM_SIZE]: {
     name: 'Reverb Room Size',
     valueType: 'float',
-    defaultValue: 0.0,
+    defaultValue: 0.5,
     minValue: 0.0,
     maxValue: 1.0,
   },
@@ -218,14 +218,14 @@ export const ENGINE_CONTROLS = Object.freeze({
   [EngineControlType.SIDECHAIN_ATTACK]: {
     name: 'Sidechain Attack',
     valueType: 'float',
-    defaultValue: 0.0,
+    defaultValue: 0.01,
     minValue: 0.0,
     maxValue: 8.0,
   },
   [EngineControlType.SIDECHAIN_RELEASE]: {
     name: 'Sidechain Release',
     valueType: 'float',
-    defaultValue: 0.0,
+    defaultValue: 0.2,
     minValue: 0.0,
     maxValue: 8.0,
   },
@@ -270,7 +270,7 @@ export const INSTRUMENT_CONTROLS = Object.freeze({
   [InstrumentControlType.ATTACK]: {
     name: 'Attack (sec)',
     valueType: 'float',
-    defaultValue: 0.05,
+    defaultValue: 0.0,
     minValue: 0.0,
     maxValue: 8.0,
   },
@@ -419,7 +419,7 @@ export const INSTRUMENT_CONTROLS = Object.freeze({
     valueType: 'float',
     defaultValue: 0.1,
     minValue: 0.0,
-    maxValue: 1.0,
+    maxValue: 2.0,
   },
   [InstrumentControlType.REVERB_SEND]: {
     name: 'Reverb Send',
@@ -445,9 +445,9 @@ export const INSTRUMENT_CONTROLS = Object.freeze({
   [InstrumentControlType.VOICE_COUNT]: {
     name: 'Voice Count',
     valueType: 'int',
-    defaultValue: 8,
+    defaultValue: 16,
     minValue: 1,
-    maxValue: 16,
+    maxValue: 32,
   },
 });
 

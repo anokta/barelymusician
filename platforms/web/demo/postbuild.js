@@ -1,95 +1,30 @@
-const fs = require('fs').promises;
+const fs = require('fs');
 const path = require('path');
 const {execSync} = require('child_process');
 
-(async () => {
-  const rootDir = path.join(__dirname, '..');
-  const demoDir = path.join(rootDir, 'demo');
+const rootDir = path.join(__dirname, '..');
+const buildDir = path.join(rootDir, 'build');
 
-  const buildDir = path.join(rootDir, 'build');
-  await fs.mkdir(buildDir, {recursive: true});
+// Copy the demo files.
+fs.cpSync(path.join(__dirname, 'data'), path.join(buildDir, 'data'), {recursive: true});
+fs.copyFileSync(path.join(__dirname, 'style.css'), path.join(buildDir, 'style.css'));
 
-  // Copy data directory.
-  execSync(`cp -r "${path.join(demoDir, 'data')}" "${buildDir}"`);
+// Point the bundle to the built processor.
+const bundlePath = path.join(buildDir, 'bundle.js');
+const bundle = fs.readFileSync(bundlePath, 'utf8');
+if (!bundle.includes('../src/processor.js')) {
+  throw new Error('failed to find the processor path in bundle.js');
+}
+fs.writeFileSync(bundlePath, bundle.replaceAll('../src/processor.js', './processor.js'));
 
-  // Copy index.html
-  const indexPath = path.join(demoDir, 'index.html');
-  try {
-    let index = await fs.readFile(indexPath, 'utf8');
-    index = index.replace(/main\.js/g, 'bundle.js');
-    await fs.writeFile(path.join(buildDir, 'index.html'), index, 'utf8');
-  } catch (err) {
-    console.error('failed to copy index.html:', err.message);
-  }
-
-  // Copy style.css
-  const cssSrc = path.join(demoDir, 'style.css');
-  try {
-    await fs.copyFile(cssSrc, path.join(buildDir, 'style.css'));
-  } catch (err) {
-    console.error('failed to copy style.css:', err.message);
-  }
-
-  // Replace processor.js path
-  const bundlePath = path.join(buildDir, 'bundle.js');
-  try {
-    let bundle = await fs.readFile(bundlePath, 'utf8');
-    const originalPath = '../src/processor.js';
-    if (bundle.includes(originalPath)) {
-      bundle = bundle.split(originalPath).join('./processor.js');
-      await fs.writeFile(bundlePath, bundle, 'utf8');
-    } else {
-      console.error('failed to find processor.js path');
-    }
-  } catch (err) {
-    console.error('failed to replace processor.js path', err.message);
-  }
-
-  // Add build info into index.html
-  async function addBuildInfo(indexDir) {
-    try {
-      let index = await fs.readFile(indexDir, 'utf8');
-
-      // Gather build info.
-      let version = 'v0.0.0';
-      try {
-        const pkg = JSON.parse(await fs.readFile(path.join(rootDir, 'package.json'), 'utf8'));
-        if (pkg && pkg.version) {
-          version = pkg.version;
-        } else {
-          console.error('failed to parse package.json');
-        }
-      } catch (err) {
-        console.error('failed to fetch version: ', err);
-      }
-
-      let sha = '';
-      try {
-        sha = execSync('git rev-parse --short HEAD', {cwd: rootDir}).toString().trim();
-      } catch (err) {
-        console.error('failed to fetch sha: ', err);
-      }
-
-      const escapeHtml = (s) => s.replace(/&/g, '&amp;')
-                                    .replace(/</g, '&lt;')
-                                    .replace(/>/g, '&gt;')
-                                    .replace(/"/g, '&quot;');
-
-      const timestamp = new Date().toISOString();
-      const buildInfo = escapeHtml(`${version} • ${sha} • ${timestamp}`);
-
-      // Add meta tag.
-      index = index.replace(/<\/head>/i, `<meta name="build" content="${buildInfo}">\n</head>`);
-
-      // Add build info.
-      index = index.replace(
-          /(<div[^>]*class=["']about["'][^>]*>)([\s\S]*?)(<\/div>)/i,
-          `$1$2\n <small class="build">${buildInfo}</small>\n  $3`);
-
-      await fs.writeFile(indexDir, index, 'utf8');
-    } catch (err) {
-      console.error('failed to add build info:', err.message);
-    }
-  }
-  await addBuildInfo(path.join(buildDir, 'index.html'));
-})();
+// Copy index.html with the bundle and the build info.
+const {version} = require(path.join(rootDir, 'package.json'));
+const sha = execSync('git rev-parse --short HEAD', {cwd: rootDir}).toString().trim();
+const buildInfo = `${version} • ${sha} • ${new Date().toISOString()}`;
+const index = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8')
+                  .replace('main.js', 'bundle.js')
+                  .replace('</head>', `  <meta name="build" content="${buildInfo}">\n</head>`)
+                  .replace(
+                      /(<div class="about">[\s\S]*?)(\s*<\/div>)/,
+                      `$1\n    <small class="build">${buildInfo}</small>$2`);
+fs.writeFileSync(path.join(buildDir, 'index.html'), index);

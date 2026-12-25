@@ -1,320 +1,343 @@
-import {INSTRUMENT_CONTROLS} from '../src/control.js';
+import {INSTRUMENT_CONTROLS, InstrumentControlType, OscMode, SliceMode} from '../src/control.js';
+
+import {ControlsUi, isSmallScreen} from './control-ui.js';
+import {EnvelopeUi} from './envelope-ui.js';
+import {getNoteName, MAX_OCTAVE, MIN_OCTAVE, pitchToSemitone, semitoneToPitch} from './note.js';
+
+const MAIN_CONTROLS = [
+  InstrumentControlType.GAIN,
+  InstrumentControlType.PITCH_SHIFT,
+  InstrumentControlType.STEREO_PAN,
+];
+
+const ENVELOPE_GROUP = {
+  name: 'envelope',
+  typeIndices: [
+    InstrumentControlType.ATTACK,
+    InstrumentControlType.DECAY,
+    InstrumentControlType.SUSTAIN,
+    InstrumentControlType.RELEASE,
+  ],
+};
+
+const CONTROL_GROUPS = [
+  {
+    name: 'oscillator',
+    namePrefix: 'Osc ',
+    typeIndices: [
+      InstrumentControlType.OSC_MIX,
+      InstrumentControlType.OSC_MODE,
+      InstrumentControlType.OSC_NOISE_MIX,
+      InstrumentControlType.OSC_PITCH_SHIFT,
+      InstrumentControlType.OSC_SHAPE,
+      InstrumentControlType.OSC_SKEW,
+    ],
+  },
+  {
+    name: 'bit crusher',
+    namePrefix: 'Crush ',
+    isOpen: false,
+    typeIndices: [
+      InstrumentControlType.CRUSH_DEPTH,
+      InstrumentControlType.CRUSH_RATE,
+    ],
+  },
+  {
+    name: 'distortion',
+    namePrefix: 'Distortion ',
+    isOpen: false,
+    typeIndices: [
+      InstrumentControlType.DISTORTION_MIX,
+      InstrumentControlType.DISTORTION_DRIVE,
+    ],
+  },
+  {
+    name: 'filter',
+    namePrefix: 'Filter ',
+    isOpen: false,
+    typeIndices: [
+      InstrumentControlType.FILTER_CUTOFF,
+      InstrumentControlType.FILTER_RESONANCE,
+      InstrumentControlType.FILTER_TONE,
+    ],
+  },
+  {
+    name: 'chorus',
+    namePrefix: 'Chorus ',
+    isOpen: false,
+    typeIndices: [
+      InstrumentControlType.CHORUS_MIX,
+      InstrumentControlType.CHORUS_DEPTH,
+      InstrumentControlType.CHORUS_RATE,
+    ],
+  },
+  {
+    name: 'send effects',
+    isOpen: false,
+    typeIndices: [
+      InstrumentControlType.DELAY_SEND,
+      InstrumentControlType.REVERB_SEND,
+      InstrumentControlType.SIDECHAIN_SEND,
+    ],
+  },
+  {
+    name: 'polyphony',
+    isOpen: false,
+    typeIndices: [
+      InstrumentControlType.RETRIGGER,
+      InstrumentControlType.VOICE_COUNT,
+    ],
+  },
+];
+
+// Ranges to randomize the controls in. The other controls, such as gain and the sample mix, are
+// left unchanged.
+const RANDOM_RANGES = [
+  {typeIndex: InstrumentControlType.ATTACK, min: 0.01, max: 0.5, exponent: 3},
+  {typeIndex: InstrumentControlType.DECAY, min: 0.05, max: 1.5, exponent: 2},
+  {typeIndex: InstrumentControlType.SUSTAIN, min: 0.3, max: 1},
+  {typeIndex: InstrumentControlType.RELEASE, min: 0.05, max: 2, exponent: 2},
+  {typeIndex: InstrumentControlType.OSC_MODE, min: 0, max: OscMode.COUNT - 1, exponent: 3, step: 1},
+  {typeIndex: InstrumentControlType.OSC_NOISE_MIX, min: 0, max: 0.4, exponent: 3},
+  {typeIndex: InstrumentControlType.OSC_PITCH_SHIFT, min: -1, max: 1, step: 1},
+  {typeIndex: InstrumentControlType.OSC_SHAPE, min: 0, max: 1},
+  {typeIndex: InstrumentControlType.OSC_SKEW, min: -0.8, max: 0.8},
+  {typeIndex: InstrumentControlType.CRUSH_DEPTH, min: 0, max: 0.4, exponent: 3},
+  {typeIndex: InstrumentControlType.CRUSH_RATE, min: 0, max: 0.4, exponent: 3},
+  {typeIndex: InstrumentControlType.DISTORTION_MIX, min: 0, max: 0.6, exponent: 2},
+  {typeIndex: InstrumentControlType.DISTORTION_DRIVE, min: 0.2, max: 0.8},
+  {typeIndex: InstrumentControlType.FILTER_CUTOFF, min: 0.5, max: 1},
+  {typeIndex: InstrumentControlType.FILTER_RESONANCE, min: 0.3, max: 0.7},
+  {typeIndex: InstrumentControlType.FILTER_TONE, min: -0.5, max: 0.5},
+  {typeIndex: InstrumentControlType.CHORUS_MIX, min: 0, max: 0.5},
+  {typeIndex: InstrumentControlType.CHORUS_DEPTH, min: 0.2, max: 0.7},
+  {typeIndex: InstrumentControlType.CHORUS_RATE, min: 0.3, max: 0.6},
+  {typeIndex: InstrumentControlType.DELAY_SEND, min: 0, max: 0.4, exponent: 2},
+  {typeIndex: InstrumentControlType.REVERB_SEND, min: 0, max: 0.5},
+];
+
+const PERCENT_CONTROLS = [
+  InstrumentControlType.GAIN,
+  InstrumentControlType.OSC_MIX,
+  InstrumentControlType.OSC_NOISE_MIX,
+  InstrumentControlType.CRUSH_DEPTH,
+  InstrumentControlType.DISTORTION_MIX,
+  InstrumentControlType.DISTORTION_DRIVE,
+  InstrumentControlType.FILTER_RESONANCE,
+  InstrumentControlType.CHORUS_MIX,
+  InstrumentControlType.CHORUS_DEPTH,
+  InstrumentControlType.DELAY_SEND,
+  InstrumentControlType.REVERB_SEND,
+  InstrumentControlType.SIDECHAIN_SEND,
+];
+
+const KEY_COUNT = 13;
+const BLACK_KEYS = [1, 3, 6, 8, 10];
+const WHITE_KEY_WIDTH = 12.5;  // %
+const BLACK_KEY_WIDTH = 7.5;   // %
 
 /**
  * Implements UI of a musical instrument.
  */
 export class InstrumentUi {
-  constructor({container, instrument, destroyCallback}) {
+  /**
+   * @param {!Object} options
+   */
+  constructor({container, instrument, color, controls, octave, onDestroy}) {
     /** @private @const {!Element} */
     this._container = container;
 
-    /** @private @const {!Instrument} */
+    /** @public @const {!Instrument} */
     this.instrument = instrument;
 
-    this._initContainer(destroyCallback);
-    this.instrument.setSampleData([{pitch: 0.0, url: 'data/sample.wav'}]);
-  }
+    /** @public @const {string} */
+    this.color = color;
+    this._container.style.setProperty('--color', color);
 
-  /**
-   * Destroys the instrument and removes its UI.
-   * @return {!Promise<void>}
-   */
-  async destroy() {
-    this.instrument.destroy();
-    this._container.remove();
-  }
-
-  setAllNotesOff() {
-    this.instrument.setAllNotesOff();
-  }
-
-  /**
-   * Sets a control value.
-   * @param {number} typeIndex
-   * @param {number} value
-   */
-  setControl(typeIndex, value) {
-    this.instrument.setControl(typeIndex, value);
-    const controlContainer =
-        this._container.querySelector('#controls').querySelector(`#control-${typeIndex}`);
-    const input = controlContainer.querySelector('input');
-    if (input) {
-      if (input.type == 'checkbox') {
-        input.checked = (value > 0.0);
-      } else {
-        input.value = value;
-        controlContainer.querySelector(`#input-number-${typeIndex}`).value = value;
-      }
-    } else {
-      controlContainer.querySelector('select').value = value;
-    }
-  }
-
-  /**
-   * Sets a note off.
-   * @param {number} note
-   */
-  setNoteOff(note) {
-    this.instrument.setNoteOff(this._semitoneToPitch(note));
-  }
-
-  /**
-   * Sets a note on.
-   * @param {number} note
-   * @param {number=} gain
-   * @param {number=} pitchShift
-   */
-  setNoteOn(note) {
-    this.instrument.setNoteOn(this._semitoneToPitch(note));
-  }
-
-  /**
-   * Creates a control UI for a given control type.
-   * @param {number} controlTypeIndex
-   * @param {!Element} parentContainer
-   * @private
-   */
-  _createControlContainer(controlTypeIndex, parentContainer) {
-    if (!INSTRUMENT_CONTROLS[controlTypeIndex]) return;
-    const control = INSTRUMENT_CONTROLS[controlTypeIndex];
-
-    // Container
-    const controlContainer = document.createElement('div');
-    controlContainer.id = `control-${controlTypeIndex}`;
-    controlContainer.classList.add('control-container');
-    parentContainer.appendChild(controlContainer);
-
-    // Label
-    const controlLabel = document.createElement('label');
-    controlLabel.textContent = control.name;
-    controlLabel.htmlFor = `input-${controlTypeIndex}`;
-    controlContainer.appendChild(controlLabel);
-
-    // Input
-    if (control.valueType !== 'bool' && control.valueType !== 'float' &&
-        control.valueType !== 'int') {  // enum type
-      const select = document.createElement('select');
-      select.id = `input-${controlTypeIndex}`;
-
-      for (const [key, value] of Object.entries(control.valueType)) {
-        if (typeof value !== 'number' || key === 'COUNT') continue;
-        const option = document.createElement('option');
-        option.value = value;
-        option.textContent =
-            key.replace(/_/g, ' ').toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
-        if (value === control.defaultValue) option.selected = true;
-        select.appendChild(option);
-      }
-
-      select.addEventListener('change', e => {
-        const value = parseInt(e.target.value, 10);
-        this.setControl(controlTypeIndex, value);
-      });
-
-      controlContainer.appendChild(select);
-      return;
-    }
-
-    const controlInput = document.createElement('input');
-    controlInput.id = `input-${controlTypeIndex}`;
-    switch (control.valueType) {
-      case 'bool':
-        controlInput.type = 'checkbox';
-        controlInput.checked = control.defaultValue;
-        break;
-      case 'int':
-        controlInput.type = 'range';
-        controlInput.min = control.minValue;
-        controlInput.max = control.maxValue;
-        controlInput.step = 1;
-        controlInput.value = control.defaultValue;
-        break;
-      case 'float':
-        controlInput.type = 'range';
-        controlInput.min = control.minValue;
-        controlInput.max = control.maxValue;
-        controlInput.step = 0.01 * (control.maxValue - control.minValue);
-        controlInput.value = control.defaultValue;
-        break;
-      default:
-        console.error(`Invalid control value type: ${control.valueType}`);
-        controlContainer.remove();
-        return;
-    }
-    controlContainer.appendChild(controlInput);
-
-    if (control.valueType === 'bool') {
-      controlInput.addEventListener(
-          'change', e => this.setControl(controlTypeIndex, e.target.checked ? 1.0 : 0.0));
-    } else {
-      // Value input (number box)
-      const controlValueInput = document.createElement('input');
-      controlValueInput.type = 'number';
-      controlValueInput.id = `input-number-${controlTypeIndex}`;
-      controlValueInput.value = controlInput.value;
-      controlValueInput.min = controlInput.min;
-      controlValueInput.max = controlInput.max;
-      controlValueInput.step = controlInput.step;
-      controlValueInput.classList.add('value-input');
-      controlContainer.appendChild(controlValueInput);
-
-      // Sync slider and number input
-      controlInput.addEventListener('input', e => {
-        let value =
-            control.valueType === 'int' ? parseInt(e.target.value, 10) : parseFloat(e.target.value);
-        if (!Number.isNaN(value)) {
-          value = Math.min(Math.max(value, controlValueInput.min), controlValueInput.max);
-          controlValueInput.value = value;
-          this.setControl(controlTypeIndex, value);
-        }
-      });
-      controlValueInput.addEventListener('change', e => {
-        let value =
-            control.valueType === 'int' ? parseInt(e.target.value, 10) : parseFloat(e.target.value);
-        if (!Number.isNaN(value)) {
-          value = Math.min(Math.max(value, controlInput.min), controlInput.max);
-          controlInput.value = Math.min(Math.max(value, controlInput.min), controlInput.max);
-          this.setControl(controlTypeIndex, value);
-        }
-      });
-    }
-  }
-
-  /**
-   * Initializes the container for the instrument UI.
-   * @private
-   */
-  _initContainer(destroyCallback) {
     this._container.innerHTML = `
-      <label id="name"></label>
-      <div id="controls"></div>
-      <div id="piano">
-        <div id="keys">
-          <div class="white key" data-note="0" style="left:0px;"></div>
-          <div class="white key" data-note="2" style="left:48px;"></div>
-          <div class="white key" data-note="4" style="left:96px;"></div>
-          <div class="white key" data-note="5" style="left:144px;"></div>
-          <div class="white key" data-note="7" style="left:192px;"></div>
-          <div class="white key" data-note="9" style="left:240px;"></div>
-          <div class="white key" data-note="11" style="left:288px;"></div>
-          <div class="black key" data-note="1" style="left:36px;"></div>
-          <div class="black key" data-note="3" style="left:84px;"></div>
-          <div class="black key" data-note="6" style="left:180px;"></div>
-          <div class="black key" data-note="8" style="left:228px;"></div>
-          <div class="black key" data-note="10" style="left:276px;"></div>
-        </div>
-      </div>
-      <button id="deleteBtn" title="Delete Instrument">
+      <details ${isSmallScreen() ? '' : 'open'}>
+        <summary class="name">instrument#${instrument.handle}</summary>
+        <div class="controls"></div>
+      </details>
+      <span class="stepper">
+        <button class="octave-down" title="Octave Down">-</button>
+        <span class="octave"></span>
+        <button class="octave-up" title="Octave Up">+</button>
+      </span>
+      <div class="piano"></div>
+      <button class="delete" title="Delete Instrument">
         <i class="material-icons">delete</i>
       </button>
     `;
 
-    // Controls
-    const controlsContainer = this._container.querySelector('#controls');
-    for (const controlTypeIndex in INSTRUMENT_CONTROLS) {
-      this._createControlContainer(controlTypeIndex, controlsContainer);
+    /** @private @const {!ControlsUi} */
+    this._controls = new ControlsUi(
+        `instrument${instrument.handle}`, INSTRUMENT_CONTROLS, (typeIndex, value) => {
+          instrument.setControl(typeIndex, value);
+          if (ENVELOPE_GROUP.typeIndices.includes(typeIndex)) this._envelope.update();
+        }, PERCENT_CONTROLS);
+    const controlsContainer = this._container.querySelector('.controls');
+    this._controls.addControls(controlsContainer, MAIN_CONTROLS);
+
+    const randomizeButton = document.createElement('button');
+    randomizeButton.className = 'randomize';
+    randomizeButton.title = 'Randomize';
+    randomizeButton.innerHTML = '<i class="material-icons">casino</i>';
+    randomizeButton.addEventListener('click', () => this._randomize());
+    controlsContainer.appendChild(randomizeButton);
+
+    const envelopeGroup = this._controls.addGroup(controlsContainer, ENVELOPE_GROUP);
+    envelopeGroup.classList.add('envelope');
+    const curve = document.createElement('div');
+    envelopeGroup.querySelector('summary').after(curve);
+
+    /** @private @const {!EnvelopeUi} */
+    this._envelope = new EnvelopeUi(curve, this._controls);
+
+    for (const group of CONTROL_GROUPS) {
+      this._controls.addGroup(controlsContainer, group);
+    }
+    for (const typeIndex in controls) {
+      this._controls.set(typeIndex, controls[typeIndex]);
     }
 
-    // Piano keys
-    const piano = this._container.querySelector('#piano');
-    let pressedNote = null;
-    piano.addEventListener('mousedown', e => {
-      if (e.target.classList.contains('key')) {
-        const note = Number(e.target.dataset.note);
-        this.setNoteOn(note);
-        pressedNote = note;
-      }
-    });
-    document.addEventListener('mouseup', () => {
-      if (pressedNote !== null) {
-        this.setNoteOff(pressedNote);
-        pressedNote = null;
-      }
-    });
-    piano.addEventListener('mouseover', e => {
-      if (pressedNote !== null && e.target.classList.contains('key')) {
-        const note = Number(e.target.dataset.note);
-        this.setNoteOff(pressedNote);
-        this.setNoteOn(note);
-        pressedNote = note;
-      }
-    });
-    piano.addEventListener('mouseleave', () => {
-      if (pressedNote !== null) {
-        this.setNoteOff(pressedNote);
-        pressedNote = null;
-      }
-    });
+    /** @private @const {!Set<number>} */
+    this._activeSemitones = new Set();
 
-    piano.addEventListener('touchstart', e => {
-      const touch = e.touches[0];
-      const target = document.elementFromPoint(touch.clientX, touch.clientY);
-      if (target && target.classList.contains('key')) {
-        const note = Number(target.dataset.note);
-        this.setNoteOn(note);
-        pressedNote = note;
-        e.preventDefault();
-      }
-    }, {passive: false});
-    piano.addEventListener('touchend', e => {
-      if (pressedNote !== null) {
-        this.setNoteOff(pressedNote);
-        pressedNote = null;
-        e.preventDefault();
-      }
-    }, {passive: false});
-    piano.addEventListener('touchmove', e => {
-      if (pressedNote !== null) {
-        const touch = e.touches[0];
-        const target = document.elementFromPoint(touch.clientX, touch.clientY);
-        if (target && target.classList.contains('key')) {
-          const note = Number(target.dataset.note);
-          if (note !== pressedNote) {
-            this.setNoteOff(pressedNote);
-            this.setNoteOn(note);
-            pressedNote = note;
-          }
-        }
-        e.preventDefault();
-      }
-    }, {passive: false});
+    this._initPiano();
+    this.octave = octave;
+    this._container.querySelector('.octave-down')
+        .addEventListener('click', () => this.octave = this._octave - 1);
+    this._container.querySelector('.octave-up')
+        .addEventListener('click', () => this.octave = this._octave + 1);
+    this._container.querySelector('.delete').addEventListener('click', onDestroy);
 
-    this.instrument.onNoteBegin = (pitch) =>
-        this._container.querySelector(`[data-note="${this._pitchToSemitone(pitch)}"]`)
-            ?.classList.add('active');
-    this.instrument.onNoteEnd = (pitch) =>
-        this._container.querySelector(`[data-note="${this._pitchToSemitone(pitch)}"]`)
-            ?.classList.remove('active');
+    this.instrument.setControl(InstrumentControlType.SLICE_MODE, SliceMode.LOOP);
+    this.instrument.setSampleData([{pitch: 0.0, url: 'data/sample.wav'}]);
+  }
 
-    // Delete button
-    this._container.querySelector('#deleteBtn').addEventListener('click', () => {
-      destroyCallback();
-      this.destroy();
-    });
-
-    // Set id and label
-    this._container.id = `instrument#${this.instrument.handle}`;
-    const label = this._container.querySelector('label');
-    label.textContent = this._container.id;
+  /** Destroys the instrument and removes its UI. */
+  destroy() {
+    this.instrument.destroy();
+    this._container.remove();
   }
 
   /**
-   * Returns the corresponding note in semitones for a given note pitch.
-   * @param {number} pitch
-   * @return {number}
-   * @private
-   */
-  _pitchToSemitone(pitch) {
-    return Math.round(pitch * 12.0);
-  }
-
-  /**
-   * Returns the corresponding note pitch for a given note in semitones.
+   * Sets a note off.
    * @param {number} semitone
-   * @return {number}
-   * @private
    */
-  _semitoneToPitch(semitone) {
-    return semitone / 12.0;
+  setNoteOff(semitone) {
+    this.instrument.setNoteOff(semitoneToPitch(semitone));
+  }
+
+  /**
+   * Sets a note on.
+   * @param {number} semitone
+   */
+  setNoteOn(semitone) {
+    this.instrument.setNoteOn(semitoneToPitch(semitone));
+  }
+
+  /** @return {!Element} */
+  get container() {
+    return this._container;
+  }
+
+  /** @return {{controls: !Object<number, number>, octave: number}} */
+  get state() {
+    return {controls: this._controls.values, octave: this._octave};
+  }
+
+  /** @param {number} newOctave */
+  set octave(newOctave) {
+    this._octave = Math.min(Math.max(newOctave, MIN_OCTAVE), MAX_OCTAVE);
+    this._container.querySelector('.octave').textContent = getNoteName(this._octave * 12);
+    this._updateKeys();
+  }
+
+  /** @return {number} */
+  get octave() {
+    return this._octave;
+  }
+
+  /** @private */
+  _randomize() {
+    for (const {typeIndex, min, max, exponent = 1, step = 0.01} of RANDOM_RANGES) {
+      // Higher exponents favor the values closer to the minimum.
+      const value = min + (max - min) * Math.random() ** exponent;
+      this._controls.set(typeIndex, Number((Math.round(value / step) * step).toFixed(2)));
+    }
+  }
+
+  /** @private */
+  _updateKeys() {
+    for (const key of this._container.querySelectorAll('.key')) {
+      key.classList.toggle(
+          'active', this._activeSemitones.has(this._octave * 12 + Number(key.dataset.semitone)));
+    }
+  }
+
+  /** @private */
+  _initPiano() {
+    const piano = this._container.querySelector('.piano');
+    let whiteKeyCount = 0;
+    for (let semitone = 0; semitone < KEY_COUNT; ++semitone) {
+      const key = document.createElement('div');
+      key.dataset.semitone = semitone;
+      if (BLACK_KEYS.includes(semitone % 12)) {
+        key.className = 'black key';
+        key.style.left = `${whiteKeyCount * WHITE_KEY_WIDTH - BLACK_KEY_WIDTH / 2}%`;
+        key.style.width = `${BLACK_KEY_WIDTH}%`;
+      } else {
+        key.className = 'white key';
+        key.style.left = `${whiteKeyCount++ * WHITE_KEY_WIDTH}%`;
+        key.style.width = `${WHITE_KEY_WIDTH}%`;
+      }
+      piano.appendChild(key);
+    }
+
+    // Each pointer plays one note at a time, sliding across the keys while pressed.
+    const pressedNotes = new Map();
+    const press = (pointerId, semitone) => {
+      const pressedNote = pressedNotes.get(pointerId);
+      if (pressedNote === semitone) return;
+      if (pressedNote !== undefined) this.setNoteOff(pressedNote);
+      if (semitone === undefined) {
+        pressedNotes.delete(pointerId);
+      } else {
+        pressedNotes.set(pointerId, semitone);
+        this.setNoteOn(semitone);
+      }
+    };
+
+    /** @public @const {function():void} Releases the piano keys that are being held. */
+    this.releasePiano = () => {
+      for (const pointerId of pressedNotes.keys()) {
+        press(pointerId, undefined);
+      }
+    };
+
+    piano.addEventListener('pointerdown', e => {
+      if (!e.target.dataset.semitone) return;
+      e.target.releasePointerCapture(e.pointerId);
+      press(e.pointerId, this._octave * 12 + Number(e.target.dataset.semitone));
+    });
+    piano.addEventListener('pointerover', e => {
+      if (pressedNotes.has(e.pointerId) && e.target.dataset.semitone) {
+        press(e.pointerId, this._octave * 12 + Number(e.target.dataset.semitone));
+      }
+    });
+    for (const type of ['pointerup', 'pointercancel', 'pointerleave']) {
+      piano.addEventListener(type, e => press(e.pointerId, undefined));
+    }
+
+    this.instrument.onNoteBegin = pitch => {
+      this._activeSemitones.add(pitchToSemitone(pitch));
+      this._updateKeys();
+    };
+    this.instrument.onNoteEnd = pitch => {
+      this._activeSemitones.delete(pitchToSemitone(pitch));
+      this._updateKeys();
+    };
   }
 }

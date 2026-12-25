@@ -73,28 +73,28 @@ class Processor extends AudioWorkletProcessor {
       const latency = Math.max(deltaFrameTime, RENDER_QUANTUM_SIZE / sampleRate);
       this._module._BarelyEngine_Update(this._engine, currentTime + latency);
 
-      const performer_properties = [];
+      const performerProperties = [];
       for (const [handle, value] of this._performers) {
-        performer_properties.push({
+        performerProperties.push({
           handle,
           position: this._module._BarelyPerformer_GetPosition(this._engine, value.performerId),
         });
       }
-      const task_properties = [];
+      const taskProperties = [];
       for (const [handle, value] of this._tasks) {
-        task_properties.push({
+        taskProperties.push({
           handle,
           isActive: this._module._BarelyTask_IsActive(this._engine, value.taskId),
         });
       }
 
-      if (performer_properties.length > 0 || task_properties.length > 0 ||
+      if (performerProperties.length > 0 || taskProperties.length > 0 ||
           this._pendingEventCallbacks.length > 0) {
         this.port.postMessage({
           type: MessageType.UPDATE_SUCCESS,
           eventCallbacks: this._pendingEventCallbacks,
-          performer_properties,
-          task_properties,
+          performerProperties,
+          taskProperties,
         });
         this._pendingEventCallbacks = [];
       }
@@ -186,7 +186,8 @@ class Processor extends AudioWorkletProcessor {
         const instrument = this._instruments.get(command.handle);
         if (!instrument) return;
         instrument.pitches.delete(command.pitch);
-        this._module._BarelyInstrument_SetNoteOff(this._engine, instrument.instrumentId, command.pitch);
+        this._module._BarelyInstrument_SetNoteOff(
+            this._engine, instrument.instrumentId, command.pitch);
         this._pendingEventCallbacks.push({
           type: EventCallbackType.INSTRUMENT_ON_NOTE_OFF,
           handle: command.handle,
@@ -197,6 +198,10 @@ class Processor extends AudioWorkletProcessor {
         const instrument = this._instruments.get(command.handle);
         if (!instrument) return;
         const instrumentId = instrument.instrumentId;
+        if (instrument.pitches.has(command.pitch)) {
+          // Release the note that is already playing, since restarting it would make a pop.
+          this._module._BarelyInstrument_SetNoteOff(this._engine, instrumentId, command.pitch);
+        }
         instrument.pitches.add(command.pitch);
         this._module._BarelyInstrument_SetNoteOn(this._engine, instrumentId, command.pitch);
         if (command.gain != 1.0) {
@@ -272,7 +277,8 @@ class Processor extends AudioWorkletProcessor {
         if (!otherPerformerId) return;
         this._module._BarelyPerformer_SetPosition(
             this._engine, performerId,
-            this._module._BarelyPerformer_GetPosition(this._engine, otherPerformerId));
+            this._module._BarelyPerformer_GetPosition(this._engine, otherPerformerId) +
+                command.offset);
       } break;
       case CommandType.TASK_CREATE: {
         const taskId = this._module._BarelyPerformer_CreateTask(

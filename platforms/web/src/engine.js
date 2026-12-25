@@ -25,7 +25,13 @@ export class Engine {
     this._tasks = new Map();
 
     /** @private {number} */
-    this._nextHandle = 1;
+    this._nextInstrumentHandle = 1;
+
+    /** @private {number} */
+    this._nextPerformerHandle = 1;
+
+    /** @private {number} */
+    this._nextTaskHandle = 1;
 
     /** @private {!Array<!Object>} */
     this._pendingCommands = [];
@@ -40,13 +46,13 @@ export class Engine {
           initCallback();
           break;
         case MessageType.UPDATE_SUCCESS:
-          for (const {handle, position} of event.data.performer_properties) {
+          for (const {handle, position} of event.data.performerProperties) {
             const performer = this._performers.get(handle);
             if (performer) {
               performer._position = position;
             }
           }
-          for (const {handle, isActive} of event.data.task_properties) {
+          for (const {handle, isActive} of event.data.taskProperties) {
             const task = this._tasks.get(handle);
             if (task) {
               task._isActive = isActive;
@@ -71,7 +77,7 @@ export class Engine {
    * @return {!Instrument}
    */
   createInstrument({onNoteBegin = () => {}, onNoteEnd = () => {}} = {}) {
-    const handle = this._nextHandle++;
+    const handle = this._nextInstrumentHandle++;
     const instrument = new Instrument(this, handle, onNoteBegin, onNoteEnd);
     this._instruments.set(handle, instrument);
     this._pushCommand({type: CommandType.INSTRUMENT_CREATE, handle});
@@ -83,7 +89,7 @@ export class Engine {
    * @return {!Performer}
    */
   createPerformer() {
-    const handle = this._nextHandle++;
+    const handle = this._nextPerformerHandle++;
     const performer = new Performer(this, handle);
     this._performers.set(handle, performer);
     this._pushCommand({type: CommandType.PERFORMER_CREATE, handle});
@@ -110,7 +116,7 @@ export class Engine {
     onBegin = () => {},
     onEnd = () => {},
   }) {
-    const handle = this._nextHandle++;
+    const handle = this._nextTaskHandle++;
     const task = new Task(this, handle, onBegin, onEnd);
     this._tasks.set(handle, task);
     this._pushCommand({

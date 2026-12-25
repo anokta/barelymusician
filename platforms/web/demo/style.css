@@ -1,244 +1,544 @@
+:root {
+  color-scheme: dark;
+  --color: #9aa0a8;
+  --background: #16171b;
+  --panel: #1f2126;
+  --border: #33363d;
+  --text: #d8dade;
+  --text-dim: #868b94;
+}
+
+* {
+  box-sizing: border-box;
+}
+
 body {
+  background: var(--background);
+  color: var(--text);
   font-family: monospace;
   font-size: 1.0em;
+  padding-bottom: 2em;  /* room for the fixed footer */
   text-align: center;
 }
 
+h1 {
+  font-size: clamp(1.1em, 4vw, 2em);
+  padding: 0 130px;  /* room for the actions on the right */
+}
+
+h1 span {
+  display: inline-block;
+}
+
+button,
+select,
+.value-input {
+  background: #2a2d34;
+  border: 1px solid #444852;
+  border-radius: 4px;
+  color: var(--text);
+}
+
 button {
-  text-align: center;
+  cursor: pointer;
   font-size: 1.0em;
+  padding: 0.2em 0.5em;
+  text-align: center;
+  touch-action: manipulation;
+}
+
+button:hover:not(:disabled) {
+  background: #383c45;
+}
+
+button:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+
+input {
+  accent-color: var(--color);
+}
+
+.engine {
+  margin: 0 auto;
+  max-width: 960px;
 }
 
 .engine input[type="range"] {
   vertical-align: middle;
 }
 
-.engine-components {
-  align-items: flex-start;
+.engine-actions {
   display: flex;
-  padding: 1em;
-  gap: 2em;
+  gap: 0.75em;
+  position: absolute;
+  right: 0.75em;
+  top: 0.75em;
 }
 
-.engine-controls {
-  align-items: center;
-  padding: 1.5em;
+/* Keep away from reset to avoid resetting by accident. */
+.engine-actions .save {
+  margin-right: 0.75em;
 }
 
-.engine-tempo {
-  padding: 1em;
+.info-dialog {
+  background: var(--panel);
+  border: 2px solid var(--border);
+  border-radius: 10px;
+  color: var(--text);
+  line-height: 1.5;
+  max-width: 90vw;
+  padding: 0;
+}
+
+.info-dialog::backdrop {
+  background: rgb(0 0 0 / 60%);
+}
+
+.info-dialog form {
+  padding: 1.25em 2em;
+  position: relative;
+}
+
+.info-dialog p {
+  margin: 0;
+  text-wrap: balance;
+}
+
+.info-dialog p + p {
   margin-top: 0.5em;
 }
 
-.engine-status {
-  align-items: center;
-  padding: 1em;
-  margin-bottom: 1em;
-  font-size: 0.9em;
-  color: #666;
+.info-dialog button {
+  position: absolute;
+  right: 0.25em;
+  top: 0.25em;
 }
 
-.instrument {
-  width: 360px;
-  border: 0.5em solid #dadadb;
-  padding: 1em;
-  margin-bottom: 0.5em;
+.info-dialog button i {
+  display: block;
+  font-size: 16px;
+}
+
+.info-dialog a:hover {
+  text-decoration: underline;
+}
+
+.info-dialog .credit {
+  color: color-mix(in srgb, var(--text), var(--text-dim));
+  font-style: italic;
+}
+
+.engine-actions button,
+.info-dialog button {
+  background: none;
+  border: none;
+  color: var(--text-dim);
+  padding: 2px;
+}
+
+.engine-actions button:hover,
+.info-dialog button:hover {
+  color: var(--text);
+}
+
+.engine-transport {
+  align-items: center;
+  background: var(--background);
+  display: flex;
+  gap: 0.5em;
+  justify-content: center;
+  padding: 1em 0;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.transport-controls {
+  display: flex;
+  gap: 1.5em;
+  margin-left: 1em;
+}
+
+.engine-transport .control {
+  gap: 0 0.5em;
+  grid-template-columns: auto minmax(0, 8em) auto;
+}
+
+.engine-status {
+  font-size: 0.9em;
+  color: var(--text-dim);
+  margin-bottom: 0.75em;
+}
+
+.hint {
+  font-size: 0.8em;
+  color: var(--text-dim);
+  margin: 0.75em 0;
+}
+
+.engine-components {
+  align-items: start;
+  display: grid;
+  gap: 0 1em;
+  grid-template-columns: 400px minmax(0, 1fr);
+}
+
+.panel {
+  background: var(--panel);
+  border: 2px solid var(--border);
   border-radius: 10px;
+  margin-bottom: 1em;
+  padding: 1em;
+}
+
+.engine-panel .controls {
+  display: grid;
+  gap: 0 1.5em;
+  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+}
+
+.control-group {
+  margin-bottom: 0.75em;
+}
+
+.control-group summary {
+  border-bottom: 1px solid var(--border);
+  color: var(--text-dim);
+  cursor: pointer;
+  margin-bottom: 0.4em;
+  padding: 0.2em 0;
+  text-align: left;
+}
+
+.control-group summary:hover {
+  color: var(--text);
+}
+
+.randomize {
+  align-items: center;
+  display: flex;
+  justify-content: center;
+  margin: 0.5em 0;
+  width: 100%;
+}
+
+.randomize i {
+  font-size: 18px;
+}
+
+.stepper {
+  margin-right: 0.5em;
+  user-select: none;
+  -webkit-user-select: none;
+  white-space: nowrap;
+}
+
+.octave {
+  display: inline-block;
+  min-width: 3ch;
+}
+
+.instrument,
+.performer {
+  border-color: color-mix(in srgb, var(--color), var(--panel) 70%);
+}
+
+.instrument.selected {
+  border-color: var(--color);
+}
+
+.piano {
+  position: relative;
+  height: 120px;
+  margin: 1em auto;
+  max-width: 320px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.key {
+  position: absolute;
+  top: 0;
 }
 
 .white.key {
-  position: absolute;
-  width: 44px;
-  height: 120px;
-  background: #fff;
-  border: 1px solid #888;
+  height: 100%;
+  background: #c9ccd1;
+  border: 1px solid #555;
   z-index: 1;
   border-radius: 0 0 6px 6px;
 }
 
-.white.key.active {
-  background: #eef;
-}
-
 .black.key {
-  position: absolute;
-  width: 28px;
-  height: 72px;
-  background: #222;
-  border: 1px solid #444;
+  height: 60%;
+  background: #1a1b1f;
+  border: 1px solid #000;
   z-index: 2;
-  left: 0;
-  top: 0;
   border-radius: 0 0 4px 4px;
 }
 
-.black.key.active {
-  background: #66f;
+.key.active {
+  background: var(--color);
 }
 
-.control-container {
-  display: grid;
-  grid-template-columns: 8em 1fr auto;
+.control {
   align-items: center;
-  gap: 0em 1.25em;
-  font-size: 1.0em;
-  min-width: 160px;
-  max-width: 240px;
-  flex: 1 1 auto;
+  display: grid;
+  gap: 0 0.75em;
+  grid-template-columns: 9em minmax(0, 1fr) auto;
+  min-height: 1.6em;
 }
 
-.control-container label {
-  grid-column: 1 / 2;
-  white-space: nowrap;
-  padding-right: 0.5em;
+.engine-panel .control {
+  gap: 0 0.5em;
+  grid-template-columns: 6.75em minmax(0, 1fr) auto;
+}
+
+.control label {
   text-align: left;
+  white-space: nowrap;
 }
 
-.control-container select {
+.control select {
   grid-column: 2 / 4;
-  min-width: 160px;
-  max-width: 100%;
 }
 
-.control-container input[type='range'] {
-  grid-column: 2 / 3;
-  min-width: 160px;
-  max-width: 100%;
+.control input[type='range'] {
+  margin: 0;
+  min-width: 0;
   width: 100%;
 }
 
-.control-container input[type='checkbox'] {
-  grid-column: 2 / 3;
+.control input[type='checkbox'] {
   justify-self: start;
+  margin: 0;
 }
 
-.control-container .value-input {
-  grid-column: 3 / 4;
+.envelope-curve {
+  background: #17181c;
+  border-radius: 4px;
+  height: 110px;
+  margin-bottom: 0.5em;
+  position: relative;
+}
+
+.envelope-curve svg {
+  display: block;
+  height: 100%;
+  width: 100%;
+}
+
+.envelope-curve path {
+  fill: color-mix(in srgb, var(--color), transparent 80%);
+  stroke: var(--color);
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}
+
+.envelope-point {
+  background: var(--color);
+  border: 2px solid #17181c;
+  border-radius: 50%;
+  box-sizing: border-box;
+  cursor: grab;
+  height: 16px;
+  position: absolute;
+  touch-action: none;
+  transform: translate(-50%, -50%);
+  width: 16px;
+}
+
+.envelope-point:hover,
+.envelope-point:active {
+  background: #fff;
+}
+
+/* The curve replaces the sliders. */
+.envelope .control {
+  display: inline-grid;
+  gap: 0.2em;
+  grid-template-columns: 1fr;
+  justify-items: center;
+  width: 25%;
+}
+
+.envelope .control label {
   font-size: 0.85em;
-  color: #888;
-  text-align: left;
-  width: 4em;
-  margin: 0.1em;
 }
 
-#name {
+.envelope .control input[type='range'] {
+  display: none;
+}
+
+.control .value-input {
+  appearance: textfield;
+  box-sizing: border-box;
+  background: #17181c;
+  border-color: transparent;
+  color: color-mix(in srgb, var(--color), white 55%);
+  font-family: monospace;
+  font-size: 1.0em;
+  margin: 0.1em 0;
+  padding: 0.1em 0.4em;
+  text-align: right;
+  width: 5em;
+}
+
+.control .percent {
+  position: relative;
+}
+
+.control .percent::after {
+  color: var(--text-dim);
+  content: '%';
+  pointer-events: none;
+  position: absolute;
+  right: 0.4em;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.control .percent .value-input {
+  padding-right: 1.3em;
+}
+
+/* Fit the transport values to their digits. */
+.engine-transport .control .value-input {
+  background: none;
+  box-sizing: content-box;
+  padding-left: 0.2em;
+  padding-right: 0.2em;
+  width: 3ch;
+}
+
+.engine-transport .control .percent .value-input {
+  padding-right: 1.3em;
+}
+
+.control .value-input::-webkit-inner-spin-button {
+  display: none;
+}
+
+.control .value-input:hover,
+.control .value-input:focus {
+  border-color: var(--color);
+  outline: none;
+}
+
+.name {
+  color: var(--color);
   display: block;
   font-size: 1.25em;
-  text-align: center;
   font-weight: bold;
-  color: #323232;
-  margin: 0.5em 0;
-  margin-top: -0.5em;
+  margin-bottom: 0.5em;
 }
 
-#piano {
-  position: relative;
-  padding-left: 1.0em;
-  margin: 1em 0;
-  user-select: none;
+summary.name {
+  cursor: pointer;
+  display: list-item;
+  list-style-position: inside;
 }
 
-#keys {
-  position: relative;
-  display: block;
-  height: 120px;
-}
-
-#deleteBtn {
-  margin-top: 1em;
-  align-items: center;
+.delete {
+  margin-top: 0.5em;
   width: 100%;
 }
 
-#deleteBtn i {
-  color: #c65;
+.delete i {
+  color: #e07a68;
   font-size: 1.0em;
   pointer-events: none;
 }
 
-#deleteBtn:hover {
-  background: #e65;
+.delete:hover:not(:disabled) {
+  background: #c9503c;
 }
 
-#deleteBtn:hover i {
+.delete:hover i {
   color: #fff;
 }
 
-#playPauseBtn {
-  width: 65px;
+.create {
+  background: none;
+  border-style: dashed;
+  margin-bottom: 1em;
+  padding: 0.5em;
+  width: 100%;
 }
 
-#stopBtn {
-  width: 65px;
+.play-pause,
+.stop {
+  width: 50px;
 }
 
-#instrumentSelect {
+.engine-actions i,
+.play-pause i,
+.stop i {
+  display: block;
+  font-size: 22px;
+}
+
+.instrument-select {
+  color: var(--color);
   font-family: monospace;
   min-width: 100px;
-  padding-inline: 0.5em;
+  padding: 0.3em 0.5em;
 }
 
-.performer {
-  width: 480px;
-  border: 0.5em solid #dadadb;
-  padding: 1em;
-  margin-bottom: 0.5em;
-  border-radius: 10px;
-  background: #f8f8fa;
+.instrument-select option {
+  color: var(--text);
 }
 
-.performer-header {
-  display: flex;
-  align-items: center;
-  gap: 0.5em;
-  margin-bottom: 0.5em;
+.loop-length {
+  display: inline-block;
+  min-width: 5.5em;
 }
 
 .clip {
   position: relative;
-  width: 480px;
   height: 240px;
-  background: #222;
-  border: 1px solid #444;
-  user-select: none;
-  margin-top: 0.5em;
-  padding-bottom: 0.5em;
+  background: #121317;
+  border-radius: 4px;
+  margin-top: 0.75em;
   overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 
 .clip-row {
   position: absolute;
-  width: 400px;
-  height: 12px;
-  border-bottom: 1px solid #444;
-  box-sizing: border-box;
+  border-bottom: 1px solid #2c2f36;
   z-index: 0;
 }
 
 .clip-gridline {
   position: absolute;
   width: 1px;
-  background: #333;
+  background: #24262c;
   z-index: 0;
   pointer-events: none;
 }
 
 .clip-marker {
   position: absolute;
-  color: #aaa;
+  color: var(--text-dim);
   font-size: 0.675em;
   z-index: 1;
   pointer-events: none;
-  background: rgba(34, 34, 34, 0.8);
   padding: 1px;
-  border-radius: 2px;
   transform: translate(-50%, 0);
 }
 
 .clip-note-name {
   position: absolute;
-  color: #aaa;
-  font-size: 0.75em;
+  color: var(--text-dim);
+  font-size: 0.7em;
   text-align: left;
   padding: 2px;
   z-index: 1;
@@ -247,13 +547,24 @@ button {
 
 .clip-note {
   position: absolute;
-  background: #4af;
-  border: 1px solid #08f;
+  background: color-mix(in srgb, var(--color), black 20%);
+  border: 1px solid var(--color);
   border-radius: 3px;
-  opacity: 0.85;
   cursor: pointer;
-  box-sizing: border-box;
   z-index: 1;
+}
+
+.clip-note.active {
+  background: color-mix(in srgb, var(--color), white 60%);
+}
+
+.clip-playhead {
+  position: absolute;
+  width: 2px;
+  background: #fff;
+  opacity: 0.7;
+  z-index: 2;
+  pointer-events: none;
 }
 
 a {
@@ -262,17 +573,23 @@ a {
 }
 
 .about {
-  position: fixed;
+  background: var(--background);
   bottom: 0;
-  left: 0;
-  width: 100%;
+  color: var(--text-dim);
   font-size: 0.75rem;
-  color: black;
-  opacity: 50%;
+  left: 0;
+  padding: 0.5em;
+  position: fixed;
+  right: 0;
   text-align: center;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
+  z-index: 10;
+}
+
+.about p {
+  margin: 0;
 }
 
 .build {
@@ -280,4 +597,81 @@ a {
   font-size: 10px;
   opacity: .8;
   margin-top: .25rem;
+}
+
+@media (max-width: 860px) {
+  .engine-components {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  h1 {
+    padding-left: 0.5em;
+    text-align: left;
+  }
+
+  .panel {
+    padding: 0.75em;
+  }
+
+  .control {
+    min-height: 2.4em;
+  }
+
+  .engine-transport {
+    flex-wrap: wrap;
+    padding: 0.5em 0;
+  }
+
+  .transport-controls {
+    gap: 1em;
+    margin: 0;
+    width: 100%;
+  }
+
+  .engine-transport .control {
+    flex: 1;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    min-width: 0;
+  }
+
+  .engine-panel .control {
+    grid-template-columns: 9em minmax(0, 1fr) auto;
+  }
+
+  /* Smaller text makes iOS zoom in on focus. */
+  select,
+  .instrument-select,
+  .control .value-input {
+    font-size: 16px;
+  }
+
+  .envelope-point {
+    height: 22px;
+    width: 22px;
+  }
+
+  .loop-length {
+    min-width: 8ch;
+  }
+
+  .instrument-select {
+    padding: 0.2em 0;
+  }
+
+  .clip {
+    height: 336px;
+  }
+
+  .piano {
+    height: 150px;
+    max-width: none;
+  }
+}
+
+@media (hover: none) {
+  .keyboard-hint {
+    display: none;
+  }
 }

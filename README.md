@@ -29,6 +29,8 @@ For background about this project, see the original research paper
 [here](https://www.aes.org/e-lib/browse.cfm?elib=17598), and the legacy Unity implementation
 [here](https://github.com/anokta/barelyMusicianLegacy).
 
+[![barelymusician web toy](barelymusician.gif)](https://anokta.io/barelymusician/)
+
 Example usage
 -------------
 

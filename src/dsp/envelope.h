@@ -116,7 +116,7 @@ class Envelope {
  private:
   enum class State : uint8_t { kAttack = 0, kDecay, kSustain, kRelease, kIdle };
 
-  // Attack target scale to reach the peak in time, since it never ends at its exact target.
+  // Attack target scale to reach the peak in time since it never ends at its exact target.
   static constexpr float kAttackOvershoot = 1.3f;
   float current_ = 0.0f;
   State state_ = State::kIdle;

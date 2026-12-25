@@ -27,7 +27,10 @@ class Arpeggiator {
   void SetNoteOn(float pitch) noexcept;
   void SetRate(double rate) noexcept;
 
-  void SetGateRatio(double gate_ratio) noexcept { task_.SetDuration(loop_length_ * gate_ratio); }
+  void SetGateRatio(double gate_ratio) noexcept {
+    gate_ratio_ = gate_ratio;
+    task_.SetDuration(loop_length_ * gate_ratio_);
+  }
   void SetMode(Mode mode) noexcept { mode_ = mode; }
   void SetNoteCallback(std::function<void(float)> note_callback) noexcept {
     note_callback_ = std::move(note_callback);
@@ -47,7 +50,7 @@ class Arpeggiator {
   std::vector<float> pitches_;
 
   double loop_length_ = 1.0;
-  float gate_ratio_ = 0.5f;
+  double gate_ratio_ = 0.5;
   float pitch_ = 0.0f;
   int index_ = -1;
   Mode mode_ = Mode::kUp;

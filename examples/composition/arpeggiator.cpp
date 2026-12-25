@@ -24,7 +24,7 @@ Arpeggiator::Arpeggiator(Engine& engine, Instrument instrument) noexcept
         }
       })) {
   performer_.SetLooping(true);
-  performer_.SetLoopLength(loop_length_);
+  SetRate(1.0);
 }
 
 void Arpeggiator::SetAllNotesOff() noexcept {
@@ -39,7 +39,7 @@ void Arpeggiator::SetAllNotesOff() noexcept {
 void Arpeggiator::SetNoteOff(float pitch) noexcept {
   if (const auto it = std::find(pitches_.begin(), pitches_.end(), pitch); it != pitches_.end()) {
     pitches_.erase(it);
-    if (pitches_.empty() && IsPlaying()) {
+    if (pitches_.empty()) {
       Stop();
     }
   }

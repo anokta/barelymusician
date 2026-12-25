@@ -31,6 +31,8 @@ void Repeater::Clear() noexcept {
     }
   }
   pitches_.clear();
+  index_ = -1;
+  remaining_length_ = 0;
 }
 
 // NOLINTNEXTLINE(bugprone-exception-escape)
@@ -38,9 +40,11 @@ void Repeater::Pop() noexcept {
   if (pitches_.empty()) {
     return;
   }
-  if (index_ == static_cast<int>(pitches_.size()) - 1 && IsPlaying()) {
-    // NOLINTNEXTLINE(bugprone-unchecked-optional-access)
-    instrument_.SetNoteOff(*pitches_.back().first + pitch_offset_);
+  if (index_ == static_cast<int>(pitches_.size()) - 1) {
+    if (const auto& pitch_or = pitches_.back().first; pitch_or.has_value()) {
+      instrument_.SetNoteOff(*pitch_or + pitch_offset_);
+    }
+    --index_;
     remaining_length_ = 0;
   }
   pitches_.pop_back();
@@ -62,11 +66,11 @@ void Repeater::Start(float pitch_offset) noexcept {
 
 // NOLINTNEXTLINE(bugprone-exception-escape)
 void Repeater::Stop() noexcept {
+  performer_.Stop();
+  performer_.SetPosition(0.0);
   if (!IsPlaying()) {
     return;
   }
-  performer_.Stop();
-  performer_.SetPosition(0.0);
   for (const auto& [pitch_or, length] : pitches_) {
     if (pitch_or.has_value()) {
       instrument_.SetNoteOff(*pitch_or + pitch_offset_);

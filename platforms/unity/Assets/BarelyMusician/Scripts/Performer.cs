@@ -118,9 +118,10 @@ namespace Barely {
     }
 
     private void OnDisable() {
-      for (int i = 0; i < Tasks.Count; ++i) {
-        Tasks[i].Update(null);
+      for (int i = 0; i < _updatedTasks.Count; ++i) {
+        Task.Internal.Release(_updatedTasks[i], this);
       }
+      _updatedTasks.Clear();
       Engine.Internal.Performer_Destroy(ref _id);
     }
 
@@ -132,7 +133,28 @@ namespace Barely {
       for (int i = 0; i < Tasks.Count; ++i) {
         Tasks[i].Update(this);
       }
+      ReleaseRemovedTasks();
     }
+
+    private void ReleaseRemovedTasks() {
+      bool hasChanged = (_updatedTasks.Count != Tasks.Count);
+      for (int i = 0; i < Tasks.Count && !hasChanged; ++i) {
+        hasChanged = (_updatedTasks[i] != Tasks[i]);
+      }
+      if (!hasChanged) {
+        return;
+      }
+      for (int i = 0; i < _updatedTasks.Count; ++i) {
+        if (!Tasks.Contains(_updatedTasks[i])) {
+          Task.Internal.Release(_updatedTasks[i], this);
+        }
+      }
+      _updatedTasks.Clear();
+      _updatedTasks.AddRange(Tasks);
+    }
+
+    // List of tasks as of the last update to release the removed ones from `Tasks`.
+    private readonly List<Task> _updatedTasks = new();
 
     private UInt32 _id = 0;
   }

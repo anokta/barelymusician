@@ -104,6 +104,12 @@ namespace Barely {
     }
 
     public static class Internal {
+      public static void Release(Task task, Performer performer) {
+        if (task._performer == performer) {
+          task.Update(null);
+        }
+      }
+
       public static void OnProcess(Task task, TaskEventType type) {
         task.OnProcess?.Invoke(type);
         task.OnProcessEvent?.Invoke(type);

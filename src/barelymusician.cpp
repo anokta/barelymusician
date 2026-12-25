@@ -113,7 +113,7 @@ void BarelyEngine_ResetSeed(BarelyEngine* engine, int32_t seed) {
 }
 
 void BarelyEngine_SetSpeed(BarelyEngine* engine, double speed) {
-  if (engine != nullptr) {
+  if (engine != nullptr && std::isfinite(speed)) {
     engine->state.speed = std::max(speed, 0.0);
   }
 }
@@ -232,7 +232,8 @@ void BarelyPerformer_SetPosition(BarelyEngine* engine, uint32_t performer_id, do
 }
 
 void BarelyPerformer_SetSpeed(BarelyEngine* engine, uint32_t performer_id, double speed) {
-  if (engine != nullptr && engine->state.performer_pool.IsValid(performer_id)) {
+  if (engine != nullptr && engine->state.performer_pool.IsValid(performer_id) &&
+      std::isfinite(speed)) {
     engine->controller.performer_controller().SetSpeed(
         engine->state.performer_pool.GetIndex(performer_id), speed);
   }

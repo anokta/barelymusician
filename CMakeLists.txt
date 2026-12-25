@@ -51,7 +51,7 @@ endif()
 
 project(
   barelymusician
-  VERSION 0.8.5
+  VERSION 0.8.6
   DESCRIPTION "a real-time music engine for interactive systems"
   HOMEPAGE_URL "https://github.com/anokta/barelymusician"
 )

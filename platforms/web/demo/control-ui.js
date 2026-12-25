@@ -1,11 +1,3 @@
-/**
- * Returns whether the page is shown on a small screen, where the panels start collapsed.
- * @return {boolean}
- */
-export function isSmallScreen() {
-  return matchMedia('(max-width: 640px)').matches;
-}
-
 const HOLD_DELAY_MS = 400;
 const HOLD_INTERVAL_MS = 100;
 

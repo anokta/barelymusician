@@ -1,8 +1,16 @@
 import {INSTRUMENT_CONTROLS, InstrumentControlType, OscMode, SliceMode} from '../src/control.js';
 
-import {ControlsUi, isSmallScreen} from './control-ui.js';
+import {ControlsUi} from './control-ui.js';
 import {EnvelopeUi} from './envelope-ui.js';
 import {getNoteName, MAX_OCTAVE, MIN_OCTAVE, pitchToSemitone, semitoneToPitch} from './note.js';
+
+const CONTROLS = {
+  ...INSTRUMENT_CONTROLS,
+  [InstrumentControlType.SLICE_MODE]: {
+    ...INSTRUMENT_CONTROLS[InstrumentControlType.SLICE_MODE],
+    defaultValue: SliceMode.LOOP,
+  },
+};
 
 const MAIN_CONTROLS = [
   InstrumentControlType.GAIN,
@@ -31,6 +39,7 @@ const CONTROL_GROUPS = [
       InstrumentControlType.OSC_PITCH_SHIFT,
       InstrumentControlType.OSC_SHAPE,
       InstrumentControlType.OSC_SKEW,
+      InstrumentControlType.SLICE_MODE,
     ],
   },
   {
@@ -109,6 +118,7 @@ const RANDOM_RANGES = [
   {typeIndex: InstrumentControlType.OSC_PITCH_SHIFT, min: -1, max: 1, step: 1},
   {typeIndex: InstrumentControlType.OSC_SHAPE, min: 0, max: 1},
   {typeIndex: InstrumentControlType.OSC_SKEW, min: -0.8, max: 0.8},
+  {typeIndex: InstrumentControlType.SLICE_MODE, min: 0, max: SliceMode.COUNT - 1, step: 1},
   {typeIndex: InstrumentControlType.CRUSH_DEPTH, min: 0, max: 0.4, exponent: 3},
   {typeIndex: InstrumentControlType.CRUSH_RATE, min: 0, max: 0.4, exponent: 3},
   {typeIndex: InstrumentControlType.DISTORTION_MIX, min: 0, max: 0.6, exponent: 2},
@@ -168,16 +178,20 @@ export class InstrumentUi {
     this._container.style.setProperty('--color', color);
 
     this._container.innerHTML = `
-      <details ${isSmallScreen() ? '' : 'open'}>
+      <details>
         <summary class="name">instrument#${instrument.handle}</summary>
-        <div class="controls"></div>
       </details>
-      <span class="stepper">
-        <button class="octave-down" title="Octave Down">-</button>
-        <span class="octave"></span>
-        <button class="octave-up" title="Octave Up">+</button>
-      </span>
-      <div class="piano"></div>
+      <div class="main-controls"></div>
+      <button class="randomize" title="Randomize"><i class="material-icons">casino</i></button>
+      <div class="controls"></div>
+      <div class="keyboard">
+        <span class="stepper">
+          <button class="octave-up" title="Octave Up">+</button>
+          <span class="octave"></span>
+          <button class="octave-down" title="Octave Down">-</button>
+        </span>
+        <div class="piano"></div>
+      </div>
       <button class="delete" title="Delete Instrument">
         <i class="material-icons">delete</i>
       </button>
@@ -187,20 +201,13 @@ export class InstrumentUi {
     this._envelopes = {};
 
     /** @private @const {!ControlsUi} */
-    this._controls = new ControlsUi(
-        `instrument${instrument.handle}`, INSTRUMENT_CONTROLS, (typeIndex, value) => {
+    this._controls =
+        new ControlsUi(`instrument${instrument.handle}`, CONTROLS, (typeIndex, value) => {
           instrument.setControl(typeIndex, value);
           this._envelopes[typeIndex]?.update();
         }, PERCENT_CONTROLS);
+    this._controls.addControls(this._container.querySelector('.main-controls'), MAIN_CONTROLS);
     const controlsContainer = this._container.querySelector('.controls');
-    this._controls.addControls(controlsContainer, MAIN_CONTROLS);
-
-    const randomizeButton = document.createElement('button');
-    randomizeButton.className = 'randomize';
-    randomizeButton.title = 'Randomize';
-    randomizeButton.innerHTML = '<i class="material-icons">casino</i>';
-    randomizeButton.addEventListener('click', () => this._randomize());
-    controlsContainer.appendChild(randomizeButton);
 
     for (const group of CONTROL_GROUPS) {
       const groupContainer = this._controls.addGroup(controlsContainer, group);
@@ -208,6 +215,7 @@ export class InstrumentUi {
         this._addEnvelope(groupContainer, group.envelopeTypeIndices, group.namePrefix);
       }
     }
+    this._controls.set(InstrumentControlType.SLICE_MODE, SliceMode.LOOP);
     for (const typeIndex in controls) {
       this._controls.set(typeIndex, controls[typeIndex]);
     }
@@ -221,9 +229,9 @@ export class InstrumentUi {
         .addEventListener('click', () => this.octave = this._octave - 1);
     this._container.querySelector('.octave-up')
         .addEventListener('click', () => this.octave = this._octave + 1);
+    this._container.querySelector('.randomize').addEventListener('click', () => this._randomize());
     this._container.querySelector('.delete').addEventListener('click', onDestroy);
 
-    this.instrument.setControl(InstrumentControlType.SLICE_MODE, SliceMode.LOOP);
     this.instrument.setSampleData([{pitch: 0.0, url: 'data/sample.wav'}]);
   }
 

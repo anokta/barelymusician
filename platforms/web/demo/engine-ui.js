@@ -1,7 +1,8 @@
 import {ENGINE_CONTROLS, EngineControlType, InstrumentControlType} from '../src/control.js';
 import {Engine} from '../src/engine.js';
 
-import {ControlsUi, isSmallScreen} from './control-ui.js';
+import {ControlsUi} from './control-ui.js';
+import {addDragHandle} from './drag-ui.js';
 import {InstrumentUi} from './instrument-ui.js';
 import {PerformerUi} from './performer-ui.js';
 
@@ -106,7 +107,7 @@ const TEMPO_CONTROL = Object.freeze({
   valueType: 'int',
   defaultValue: 120,
   minValue: 30,
-  maxValue: 480,
+  maxValue: 720,
 });
 
 const DEFAULT_INSTRUMENT_CONTROLS = Object.freeze({
@@ -145,6 +146,15 @@ const DEFAULT_STATE = Object.freeze({
   }],
 });
 
+/**
+ * Returns the entries from the bottom to the top of the page, which is the order to create them in.
+ * @param {!Map<number, (!InstrumentUi|!PerformerUi)>} uis
+ * @return {!Array<!Array>}
+ */
+function getOrderedEntries(uis) {
+  return Array.from(uis).sort(([, a], [, b]) => b.container.offsetTop - a.container.offsetTop);
+}
+
 export class EngineUi {
   /**
    * @param {!Object} options
@@ -152,6 +162,13 @@ export class EngineUi {
   constructor({container, audioContext, state}) {
     /** @private @const {!Element} */
     this._container = container;
+
+    // Start from a random color on each load.
+    const colorOffset = Math.floor(Math.random() * INSTRUMENT_COLORS.length);
+
+    /** @private @const {!Array<string>} */
+    this._instrumentColors =
+        [...INSTRUMENT_COLORS.slice(colorOffset), ...INSTRUMENT_COLORS.slice(0, colorOffset)];
 
     /** @private {number} */
     this._tempo = 0.0;
@@ -202,7 +219,7 @@ export class EngineUi {
         backspace: stop
       </div>
 
-      <details class="panel engine-panel" ${isSmallScreen() ? '' : 'open'}>
+      <details class="panel engine-panel">
         <summary class="name">global</summary>
         <div class="controls"></div>
       </details>
@@ -298,10 +315,9 @@ export class EngineUi {
     return btoa(encodeURIComponent(JSON.stringify({
       tempo: this._tempo,
       controls: this._controls.values,
-      instruments: Array.from(
-          this._instruments.entries(),
-          ([handle, instrumentUi]) => ({handle, ...instrumentUi.state})),
-      performers: Array.from(this._performers.values(), performerUi => performerUi.state),
+      instruments: getOrderedEntries(this._instruments)
+                       .map(([handle, instrumentUi]) => ({handle, ...instrumentUi.state})),
+      performers: getOrderedEntries(this._performers).map(([_, performerUi]) => performerUi.state),
     })));
   }
 
@@ -420,7 +436,7 @@ export class EngineUi {
     const instrumentUi = new InstrumentUi({
       container,
       instrument,
-      color: INSTRUMENT_COLORS.find(color => !usedColors.includes(color)),
+      color: this._instrumentColors.find(color => !usedColors.includes(color)),
       controls,
       octave,
       onDestroy: () => {
@@ -432,6 +448,7 @@ export class EngineUi {
         }
       },
     });
+    addDragHandle(container);
     container.addEventListener('pointerdown', () => this._selectInstrument(instrumentUi));
 
     this._instruments.set(instrument.handle, instrumentUi);
@@ -465,6 +482,7 @@ export class EngineUi {
         this._performers.delete(performerUi.performer.handle);
       },
     });
+    addDragHandle(container);
     if (this._metronome.isPlaying) {
       performerUi.performer.start();
     }

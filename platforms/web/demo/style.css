@@ -3,6 +3,7 @@
   --color: #9aa0a8;
   --background: #16171b;
   --panel: #1f2126;
+  --panel-padding: 1em;
   --border: #33363d;
   --text: #d8dade;
   --text-dim: #868b94;
@@ -190,7 +191,7 @@ input {
   border: 2px solid var(--border);
   border-radius: 10px;
   margin-bottom: 1em;
-  padding: 1em;
+  padding: var(--panel-padding);
 }
 
 .engine-panel .controls {
@@ -216,23 +217,57 @@ input {
   color: var(--text);
 }
 
-.randomize {
+.performer-controls {
   align-items: center;
   display: flex;
-  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.5em 1.5em;
+  justify-content: space-between;
+}
+
+.performer-actions {
+  display: flex;
+  flex: 1;
+  gap: 0.5em;
+}
+
+.instrument-select {
+  flex: 1;
+  margin-right: 1em;
+}
+
+.clear,
+.randomize {
+  padding: 3px 8px;
+}
+
+.clear i,
+.randomize i {
+  display: block;
+  font-size: 18px;
+}
+
+.instrument .randomize {
   margin: 0.5em 0;
   width: 100%;
 }
 
-.randomize i {
-  font-size: 18px;
+/* Collapse everything that gets randomized. */
+.instrument > details:not([open]) ~ .controls {
+  display: none;
 }
 
 .stepper {
-  margin-right: 0.5em;
+  align-items: center;
+  display: inline-flex;
+  gap: 0.5em;
   user-select: none;
   -webkit-user-select: none;
   white-space: nowrap;
+}
+
+.stepper button {
+  min-width: 28px;
 }
 
 .octave {
@@ -243,17 +278,69 @@ input {
 .instrument,
 .performer {
   border-color: color-mix(in srgb, var(--color), var(--panel) 70%);
+  position: relative;
+}
+
+.dragging {
+  box-shadow: 0 4px 16px rgb(0 0 0 / 60%);
+  z-index: 5;
+}
+
+.drag-handle {
+  color: var(--text-dim);
+  cursor: grab;
+  left: calc(var(--panel-padding) - 8px);
+  padding: 4px;
+  position: absolute;
+  top: calc(var(--panel-padding) + 0.73em);  /* center of the name */
+  touch-action: none;
+  transform: translateY(-50%);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.drag-handle i {
+  display: block;
+  font-size: 20px;
+}
+
+.drag-handle:hover,
+.dragging .drag-handle {
+  color: var(--text);
+}
+
+.dragging .drag-handle {
+  cursor: grabbing;
+}
+
+/* There is nothing to reorder. */
+.panel:only-child > .drag-handle {
+  display: none;
 }
 
 .instrument.selected {
   border-color: var(--color);
 }
 
+.keyboard {
+  display: flex;
+  gap: 0.5em;
+  margin: 1em 0;
+}
+
+.keyboard .stepper {
+  align-items: stretch;
+  flex-direction: column;
+}
+
+.keyboard .stepper button {
+  flex: 1;
+}
+
 .piano {
   position: relative;
+  flex: 1;
   height: 120px;
-  margin: 1em auto;
-  max-width: 320px;
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
@@ -445,11 +532,13 @@ summary.name {
 
 .delete {
   margin-top: 0.5em;
+  padding: 5px;
   width: 100%;
 }
 
 .delete i {
   color: #e07a68;
+  display: block;
   font-size: 1.0em;
   pointer-events: none;
 }
@@ -495,7 +584,7 @@ summary.name {
 
 .loop-length {
   display: inline-block;
-  min-width: 5.5em;
+  min-width: 8ch;
 }
 
 .clip {
@@ -612,7 +701,7 @@ a {
   }
 
   .panel {
-    padding: 0.75em;
+    --panel-padding: 0.75em;
   }
 
   .control {
@@ -652,10 +741,6 @@ a {
     width: 22px;
   }
 
-  .loop-length {
-    min-width: 8ch;
-  }
-
   .instrument-select {
     padding: 0.2em 0;
   }
@@ -666,7 +751,6 @@ a {
 
   .piano {
     height: 150px;
-    max-width: none;
   }
 }
 

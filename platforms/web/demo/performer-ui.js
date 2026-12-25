@@ -72,19 +72,23 @@ export class PerformerUi {
     // The first performer of the engine is the metronome.
     this._container.innerHTML = `
       <label class="name">performer#${this.performer.handle - 1}</label>
-      <span class="stepper">
-        <button class="loop-dec" title="Shorten Loop">-</button>
-        <span class="loop-length"></span>
-        <button class="loop-inc" title="Lengthen Loop">+</button>
-      </span>
-      <span class="stepper">
-        <button class="octave-down" title="Octave Down">-</button>
-        <span class="octave"></span>
-        <button class="octave-up" title="Octave Up">+</button>
-      </span>
-      <select class="instrument-select"></select>
-      <button class="clear">Clear</button>
-      <button class="randomize" title="Randomize"><i class="material-icons">casino</i></button>
+      <div class="performer-controls">
+        <span class="stepper">
+          <button class="loop-dec" title="Shorten Loop">-</button>
+          <span class="loop-length"></span>
+          <button class="loop-inc" title="Lengthen Loop">+</button>
+        </span>
+        <span class="stepper">
+          <button class="octave-down" title="Octave Down">-</button>
+          <span class="octave"></span>
+          <button class="octave-up" title="Octave Up">+</button>
+        </span>
+        <span class="performer-actions">
+          <select class="instrument-select"></select>
+          <button class="clear" title="Clear"><i class="material-icons">cleaning_services</i></button>
+          <button class="randomize" title="Randomize"><i class="material-icons">casino</i></button>
+        </span>
+      </div>
       <div class="clip"></div>
       <div class="hint">click or drag to add, drag to move or resize, double-click to delete</div>
       <button class="delete" title="Delete Performer">
@@ -134,6 +138,11 @@ export class PerformerUi {
     this._destroyAllNotes();
     this.performer.destroy();
     this._container.remove();
+  }
+
+  /** @return {!Element} */
+  get container() {
+    return this._container;
   }
 
   /**

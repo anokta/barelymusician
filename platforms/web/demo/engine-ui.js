@@ -195,7 +195,7 @@ export class EngineUi {
         <form method="dialog">
           <button title="Close"><i class="material-icons">close</i></button>
           <p>A real-time music engine with sample accurate timing.</p>
-          <p>Also available for C++, Godot, Unity, VST and Daisy.</p>
+          <p>Also available for C++, Godot, Unity, VST, and Daisy.</p>
           <p>
             <a href="https://github.com/anokta/barelymusician" target="_blank"
                 rel="noopener noreferrer">github.com/anokta/barelymusician</a>

@@ -32,8 +32,8 @@ class EngineController {
         performer_controller_.GetNextTaskEvent(update_duration, max_priority);
 
         if (update_duration > 0.0) {
-          performer_controller_.Update(update_duration);
           engine_.timestamp += update_duration / engine_.speed;
+          performer_controller_.Update(update_duration);
         }
         if (update_duration < max_update_duration) {
           performer_controller_.ProcessAllTasksAtPosition(max_priority);

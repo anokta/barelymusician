@@ -57,8 +57,8 @@ class EngineProcessor {
     // Process *all* commands before the end sample.
     for (auto* cmd = engine_.cmd_queue.GetNext(end_frame); cmd;
          cmd = engine_.cmd_queue.GetNext(end_frame)) {
-      if (const int32_t cmd_frame = static_cast<int32_t>(cmd->first - process_frame);
-          current_frame < cmd_frame) {
+      if (cmd->first > process_frame + current_frame) {
+        const int32_t cmd_frame = static_cast<int32_t>(cmd->first - process_frame);
         ProcessSamples(&output_samples[current_frame * output_channel_count], output_channel_count,
                        cmd_frame - current_frame);
         current_frame = cmd_frame;
